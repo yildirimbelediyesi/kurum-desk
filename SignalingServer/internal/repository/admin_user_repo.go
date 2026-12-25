@@ -36,15 +36,37 @@ func (r *AdminUserRepository) GetByID(ctx context.Context, id uint) (*models.Adm
 
 // Manage serializes account changes on the enabled super-admin rows. Always
 // lock in ID order so two concurrent demotions cannot both see a replacement.
-func (r *AdminUserRepository) Manage(ctx context.Context, fn func(*AdminUserRepository, []uint) error) error {
+// local lists the ones that do not depend on Keycloak.
+func (r *AdminUserRepository) Manage(ctx context.Context, fn func(repo *AdminUserRepository, enabled, local []uint) error) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var enabled []uint
-		if err := tx.Model(&models.AdminUser{}).Where("role = ? AND status = ?", "super_admin", true).
-			Order("id ASC").Clauses(clause.Locking{Strength: "UPDATE"}).Pluck("id", &enabled).Error; err != nil {
+		var rows []models.AdminUser
+		if err := tx.Select("id", "oidc_subject").Where("role = ? AND status = ?", models.RoleSuperAdmin, true).
+			Order("id ASC").Clauses(clause.Locking{Strength: "UPDATE"}).Find(&rows).Error; err != nil {
 			return err
 		}
-		return fn(NewAdminUserRepository(tx), enabled)
+		var enabled, local []uint
+		for _, row := range rows {
+			enabled = append(enabled, row.ID)
+			if row.OIDCSubject == nil {
+				local = append(local, row.ID)
+			}
+		}
+		return fn(NewAdminUserRepository(tx), enabled, local)
 	})
+}
+
+func (r *AdminUserRepository) GetByOIDCSubject(ctx context.Context, subject string) (*models.AdminUser, error) {
+	var user models.AdminUser
+	if err := r.db.WithContext(ctx).Where("oidc_subject = ?", subject).First(&user).Error; err != nil {
+		return nil, err
+	}
+	return &user, nil
+}
+
+// SetSSORole stores the role Keycloak reports; local accounts are untouched.
+func (r *AdminUserRepository) SetSSORole(ctx context.Context, id uint, role string) error {
+	return r.db.WithContext(ctx).Model(&models.AdminUser{}).
+		Where("id = ? AND oidc_subject IS NOT NULL", id).Update("role", role).Error
 }
 
 func (r *AdminUserRepository) GetForUpdate(ctx context.Context, id uint) (*models.AdminUser, error) {

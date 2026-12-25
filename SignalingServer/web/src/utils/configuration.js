@@ -88,11 +88,13 @@ export function validateSettings(form, base) {
   return null
 }
 
+const PRESET_LANGS = ['tr_TR','zh_CN','en_US']
+
 function localeMap(raw, list) {
   const data = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : {}
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('preset')
   const result = {...data}
-  for (const lang of ['zh_CN','en_US']) {
+  for (const lang of PRESET_LANGS) {
     const v = data[lang] ?? (list ? [] : '')
     if (list ? !Array.isArray(v) || v.some(row => !row || typeof row!=='object' || Array.isArray(row) || ['text','url','icon'].some(k=>row[k]!=null && typeof row[k]!=='string')) : typeof v !== 'string') {
       throw new Error('preset')
@@ -114,7 +116,7 @@ export function validatePreset(form) {
   if (version && (!/^\d+(\.\d+){0,3}$/.test(version) || version.split('.').some(n=>+n>2147483647))) return ['min_version','ops.badVersion']
   const url = form.webclient_url.trim()
   if (url && !validUrl(url)) return ['webclient_url','ops.badUrl']
-  for (const lang of ['zh_CN','en_US']) {
+  for (const lang of PRESET_LANGS) {
     for (const [i,row] of form.links[lang].entries()) {
       if (typeof row.text !== 'string' || !row.text.trim()) return ['links','ops.nameRequired',i,lang,'text']
       if (typeof row.url !== 'string' || !validUrl(row.url.trim())) return ['links','ops.badUrl',i,lang,'url']
@@ -126,7 +128,7 @@ export function validatePreset(form) {
 
 export function encodePreset(form) {
   const links = {...form.links}
-  for (const lang of ['zh_CN','en_US']) {
+  for (const lang of PRESET_LANGS) {
     links[lang] = links[lang].map(r=>({...r,icon:(r.icon||'').trim(),text:r.text.trim(),url:r.url.trim()}))
   }
   return { min_version:form.min_version.trim(), webclient_url:form.webclient_url.trim(),

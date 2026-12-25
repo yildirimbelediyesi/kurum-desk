@@ -6,6 +6,7 @@ use std::time::Duration;
 use tokio::sync::{Mutex, oneshot};
 use tokio_tungstenite::{connect_async, tungstenite::Message};
 
+use crate::config::TokenSource;
 use crate::event_bus::{Event, EventBus};
 
 type PendingMap = HashMap<String, oneshot::Sender<Result<Value, String>>>;
@@ -30,17 +31,17 @@ struct WsInner {
 #[derive(Clone)]
 pub struct WsClient {
     url: Arc<String>,
-    token: Arc<Option<String>>,
+    token: TokenSource,
     /// `None` means the connection is currently down.
     inner: Arc<Mutex<Option<WsInner>>>,
     event_bus: EventBus,
 }
 
 impl WsClient {
-    pub async fn connect(url: &str, token: Option<&str>, event_bus: EventBus) -> Result<Self, String> {
+    pub async fn connect(url: &str, token: TokenSource, event_bus: EventBus) -> Result<Self, String> {
         let client = Self {
             url: Arc::new(url.to_string()),
-            token: Arc::new(token.map(str::to_string)),
+            token,
             inner: Arc::new(Mutex::new(None)),
             event_bus,
         };
@@ -51,6 +52,7 @@ impl WsClient {
     /// Establish (or re-establish) the WebSocket connection.
     /// Must be called with `self.inner` lock NOT held.
     async fn do_connect(&self) -> Result<(), String> {
+        let token = self.token.load()?;
         let (ws_stream, _) = connect_async(self.url.as_str())
             .await
             .map_err(|e| format!("WebSocket connect failed: {e}"))?;
@@ -71,7 +73,7 @@ impl WsClient {
         drop(guard);
 
         // Authenticate if a token was provided.
-        if let Some(ref tok) = *self.token {
+        if let Some(tok) = &token {
             self.authenticate(tok).await?;
         }
 

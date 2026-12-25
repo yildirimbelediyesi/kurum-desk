@@ -75,7 +75,7 @@ export function fixture(path, params) {
   }
 }
 
-export async function withAdmin(work) {
+export async function withAdmin(work, locale='zh-CN') {
   const server = await preview({base:'/admin/', preview:{host:'127.0.0.1',port:0,open:false},logLevel:'error'})
   let browser
   try {
@@ -88,10 +88,12 @@ export async function withAdmin(work) {
     const errors=[], calls=[]
     page.on('pageerror',e=>errors.push(e.message))
     page.on('console',m=>{ if(m.type()==='error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text()) })
-    await page.addInitScript(()=>{
+    await page.addInitScript(initial=>{
+      // Fixtures look labels up in Chinese; the console itself opens in Turkish.
+      if (!localStorage.getItem('quickdesk_admin_locale')) localStorage.setItem('quickdesk_admin_locale',initial)
       localStorage.setItem('quickdesk_admin_access_token','mock-admin')
       localStorage.setItem('quickdesk_admin_info', JSON.stringify({username:'operator',id:9,role:'super_admin',totp_enabled:true}))
-    })
+    },locale)
     await page.route('**/*',async route=>{
       const url=new URL(route.request().url())
       if (url.origin!==origin) return route.abort()

@@ -9,8 +9,10 @@ namespace quickdesk {
 
 namespace {
 
+// Public servers of the upstream project. Settings left over from an upstream
+// install are moved to our own server so devices never register outside.
 constexpr char kLegacyOfficialServerUrl[] = "ws://qdsignaling.quickcoder.cc:8060";
-constexpr char kOfficialServerUrl[] = "wss://qdsignaling.quickcoder.cc";
+constexpr char kUpstreamOfficialServerUrl[] = "wss://qdsignaling.quickcoder.cc";
 
 } // namespace
 
@@ -43,8 +45,9 @@ QString ServerManager::status() const
 void ServerManager::loadSettings()
 {
     m_serverUrl = core::LocalConfigCenter::instance().signalingServerUrl();
-    if (m_serverUrl == QLatin1String(kLegacyOfficialServerUrl)) {
-        m_serverUrl = QLatin1String(kOfficialServerUrl);
+    if (m_serverUrl == QLatin1String(kLegacyOfficialServerUrl) ||
+        m_serverUrl == QLatin1String(kUpstreamOfficialServerUrl)) {
+        m_serverUrl = QLatin1String(core::kDefaultSignalingServerUrl);
         saveSettings();
         LOG_INFO("Migrated signaling server URL to: {}", m_serverUrl.toStdString());
     }

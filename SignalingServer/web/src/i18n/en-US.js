@@ -35,7 +35,7 @@ export default {
   },
   nav: {
     adminPanel: 'Admin Panel',
-    dashboard: 'Dashboard',
+    dashboard: 'Dashboard', health: 'Computer health',
     devices: 'Devices',
     preset: 'Presets',
     users: 'Users',
@@ -48,6 +48,14 @@ export default {
     logout: 'Logout'
   },
   login: {
+    sso: "Sign in with organization account",
+    localAccount: "Use a local account",
+    backToSso: "Back to organization sign-in",
+    ssoNotAllowed: "This account may not use the console. Contact the support lead.",
+    ssoDisabled: "Your console account is disabled.",
+    ssoUnavailable: "The organization sign-in service is unavailable. Try again shortly.",
+    ssoFailed: "Organization sign-in failed. Try again.",
+    ssoExpired: "The sign-in request expired. Try again.",
     title: 'Admin Panel',
     username: 'Username',
     password: 'Password',
@@ -225,6 +233,7 @@ export default {
     role: 'Role',
     roleSuperAdmin: 'Super Admin',
     roleAdmin: 'Admin',
+    roleTechnician: "Technician",
     lastLogin: 'Last Login',
     createdAt: 'Created',
     usernameRequired: 'Please enter username',

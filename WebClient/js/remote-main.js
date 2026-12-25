@@ -1,3 +1,4 @@
+import { VARSAYILAN_SUNUCU } from './marka.js';
 import { filesFromDataTransfer } from './files/browser-files.js';
 import { archiveFolder } from './files/folder-archive.js';
 /**
@@ -104,7 +105,7 @@ export class RemoteDesktopApp {
         applyI18n();
 
         const params = new URLSearchParams(window.location.search);
-        const serverUrl = params.get('server') || 'wss://qdsignaling.quickcoder.cc';
+        const serverUrl = params.get('server') || VARSAYILAN_SUNUCU;
         const deviceId = params.get('device');
         // Legacy one-shot token URLs are consumed and scrubbed immediately.
         const signalTokenFromUrl = params.get('st');

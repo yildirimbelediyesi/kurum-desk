@@ -130,7 +130,7 @@ func deviceAdminJSON(d *models.Device, state service.PresenceState) gin.H {
 		"id":               d.ID,
 		"device_id":        d.DeviceID,
 		"device_uuid":      d.DeviceUUID,
-		"device_name":      d.DeviceName,
+		"device_name":      d.DisplayName(),
 		"os":               d.OS,
 		"os_version":       d.OSVersion,
 		"app_version":      d.AppVersion,
@@ -431,7 +431,7 @@ func (h *AdminDevicesHandler) ListBindings(c *gin.Context) {
 		if d != nil {
 			state := states[d.DeviceID]
 			entry["device"] = gin.H{
-				"device_name":      d.DeviceName,
+				"device_name":      d.DisplayName(),
 				"os":               d.OS,
 				"os_version":       d.OSVersion,
 				"app_version":      d.AppVersion,

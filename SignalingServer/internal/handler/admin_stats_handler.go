@@ -294,7 +294,7 @@ func (h *AdminStatsHandler) GetConnections(c *gin.Context) {
 	}
 	var devs []models.Device
 	if err := h.db.WithContext(c.Request.Context()).
-		Select("device_id", "device_name", "user_id", "last_seen_at").Find(&devs).Error; err != nil {
+		Select("device_id", "device_name", "host_name", "user_id", "last_seen_at").Find(&devs).Error; err != nil {
 		ProblemInternal(c, "Online devices unavailable")
 		return
 	}
@@ -314,7 +314,7 @@ func (h *AdminStatsHandler) GetConnections(c *gin.Context) {
 		}
 		items = append(items, gin.H{
 			"device_id":    devs[i].DeviceID,
-			"device_name":  devs[i].DeviceName,
+			"device_name":  devs[i].DisplayName(),
 			"user_id":      devs[i].UserID,
 			"last_seen_at": devs[i].LastSeenAt,
 		})

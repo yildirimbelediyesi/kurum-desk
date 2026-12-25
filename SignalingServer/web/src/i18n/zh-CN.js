@@ -35,7 +35,7 @@ export default {
   },
   nav: {
     adminPanel: '管理后台',
-    dashboard: '监控面板',
+    dashboard: '监控面板', health: '电脑健康',
     devices: '设备列表',
     preset: '预设管理',
     users: '用户管理',
@@ -48,6 +48,14 @@ export default {
     logout: '退出登录'
   },
   login: {
+    sso: "使用单位账户登录",
+    localAccount: "使用本地账户",
+    backToSso: "返回单位账户登录",
+    ssoNotAllowed: "此账户无权使用管理后台，请联系技术负责人。",
+    ssoDisabled: "你的后台账户已停用。",
+    ssoUnavailable: "单位登录服务暂不可用，请稍后重试。",
+    ssoFailed: "单位账户登录失败，请重试。",
+    ssoExpired: "登录请求已过期，请重试。",
     title: '管理后台',
     username: '用户名',
     password: '密码',
@@ -228,6 +236,7 @@ export default {
     role: '角色',
     roleSuperAdmin: '超级管理员',
     roleAdmin: '管理员',
+    roleTechnician: "技术员",
     lastLogin: '最后登录',
     createdAt: '创建时间',
     usernameRequired: '请输入用户名',

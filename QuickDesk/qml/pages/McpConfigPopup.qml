@@ -99,7 +99,7 @@ Popup {
 
         Text {
             text: popup.isHttpMode
-                  ? qsTr("HTTP/SSE mode: QuickDesk runs the MCP server. AI clients connect via network.")
+                  ? qsTr("HTTP/SSE mode: QuickDesk runs the MCP server. AI clients on this computer connect to it.")
                   : qsTr("stdio mode: AI client launches the MCP process automatically.")
             font.pixelSize: Theme.fontSizeSmall
             color: Theme.textSecondary
@@ -320,11 +320,6 @@ Popup {
                             label: qsTr("Local"),
                             url: mainController ? mainController.mcpHttpUrl : "",
                             hint: qsTr("Use on this computer")
-                        },
-                        {
-                            label: qsTr("LAN"),
-                            url: mainController ? mainController.mcpHttpLanUrl : "",
-                            hint: qsTr("Use from another device on the same network")
                         }
                     ]
 
@@ -383,11 +378,10 @@ Popup {
 
                 Text {
                     Layout.fillWidth: true
-                    text: qsTr("For remote access, use the LAN URL and allow the port through your firewall.")
+                    text: qsTr("An access token is required. The configurations above already include it.")
                     font.pixelSize: Theme.fontSizeSmall - 1
                     color: Theme.textSecondary
                     wrapMode: Text.WordWrap
-                    visible: mainController && mainController.mcpHttpLanUrl.length > 0
                 }
             }
         }

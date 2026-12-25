@@ -4,6 +4,8 @@
 #ifndef QUICKDESK_MANAGER_SERVERMANAGER_H
 #define QUICKDESK_MANAGER_SERVERMANAGER_H
 
+#include "core/serverdefaults.h"
+
 #include <QObject>
 
 namespace quickdesk {
@@ -39,7 +41,7 @@ signals:
     void statusChanged();
 
 private:
-    QString m_serverUrl = "wss://qdsignaling.quickcoder.cc";
+    QString m_serverUrl = core::kDefaultSignalingServerUrl;
     QString m_status = "已配置";
 
     void updateStatus(const QString& status);

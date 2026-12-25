@@ -802,6 +802,14 @@ request shapes; this section documents only the route table.
 - `GET /v1/admin/activity` 按客户端上报的连接记录分页。`date_range` 可选 today、7days、30days、all，`status` 可选 success、failed、timeout，`device_id` 可为 1 至 9 位数字。游标包含首次查询的时间上界，翻页不跨越本次查询的日期边界。
 - 审计导出复用列表条件，`date_before` 是排他上界，日期时间使用 RFC 3339。导出超过 100000 行返回 `AUDIT_EXPORT_TOO_LARGE`，需缩小筛选范围。
 
+#### Bilgisayar sağlığı (KURUM)
+
+İzleme toplama servisinden okunur; `MONITORING_URL` ve `MONITORING_KEY` boşsa `503 MONITORING_DISABLED` döner. Teknisyen rolü de okuyabilir.
+
+- `GET /v1/admin/monitoring/computers`: İzleme hizmeti kurulu bilgisayarlar. `device_id`, bilgisayar adı tek bir Desk cihazıyla eşleşiyorsa dolar.
+- `GET /v1/admin/monitoring/computers/:id?hours=1|24|168|720`: Tek bilgisayarın ölçümleri, programları, olayları ve eklentileri. Her bakış denetim kaydına `monitoring.view` olarak yazılır.
+- `GET /v1/admin/monitoring/events?days=1|7|30|90`: Kurum genelinde bakılması gereken güvenlik olayları.
+
 #### 设置与预设
 
 两个接口的读写响应都给出 `can_edit`，只允许在用的超级管理员保存。编辑时将读取到的 `updated_at` 原文作为 `expected_updated_at` 提交。冲突返回 409 `CONFIG_CHANGED`。旧客户端可省略该字段。配置更新只提交有改动的字段，空串和省略有不同含义。

@@ -1,0 +1,24 @@
+#!/bin/bash
+# Sunucuda /etc/letsencrypt/renewal-hooks/deploy/quickdesk olarak durur.
+# certbot her basarili yenilemeden sonra calistirir: sertifikayi nginx ve coturn'e verir.
+set -euo pipefail
+HEDEF=${QD_TLS:-/srv/quickdesk/tls}
+# Ayarlar ayar.env dosyasindan gelir (ornek: ayar.env.ornek)
+AYAR=${QD_AYAR:-/etc/quickdesk/ayar.env}
+[ -r "$AYAR" ] || { echo "Ayar dosyasi yok: $AYAR"; exit 1; }
+. "$AYAR"
+[ "$(basename "$RENEWED_LINEAGE")" = "${ALAN:?}" ] || exit 0
+
+# Anahtar ile sertifika eslesmiyorsa calisan sertifikaya dokunma.
+[ "$(openssl x509 -in "$RENEWED_LINEAGE/fullchain.pem" -noout -pubkey)" = \
+  "$(openssl pkey -in "$RENEWED_LINEAGE/privkey.pem" -pubout)" ]
+
+install -m 640 -g turnserver "$RENEWED_LINEAGE/privkey.pem" "$HEDEF/privkey.pem.yeni"
+install -m 644 "$RENEWED_LINEAGE/fullchain.pem" "$HEDEF/fullchain.pem.yeni"
+mv "$HEDEF/privkey.pem.yeni" "$HEDEF/privkey.pem"
+mv "$HEDEF/fullchain.pem.yeni" "$HEDEF/fullchain.pem"
+
+nginx -t -q
+systemctl reload nginx
+# coturn'de reload yok; USR2 sertifikayi baglantilari kesmeden yeniden okutur.
+systemctl kill -s USR2 coturn

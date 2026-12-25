@@ -21,13 +21,32 @@ Popup {
         border.color: Theme.border
     }
 
-    property string mode: "login"  // "login", "register", or "sms-login"
+    property string mode: "login"  // "sso", "login", "register", or "sms-login"
     property string errorMessage: ""
     property bool isLoading: false
     property int smsCountdown: 0
     readonly property bool smsEnabled: loginDialog.mainController
                                        ? loginDialog.mainController.authManager.smsEnabled
                                        : false
+
+    readonly property bool ssoEnabled: loginDialog.mainController
+                                       ? loginDialog.mainController.authManager.ssoEnabled
+                                       : false
+    readonly property bool registerEnabled: loginDialog.mainController
+                                            ? loginDialog.mainController.authManager.registerEnabled
+                                            : false
+    readonly property bool waitingForBrowser: isLoading && mode === "sso"
+
+    // A stray click while the person is busy in the browser must not end it.
+    closePolicy: waitingForBrowser ? Popup.CloseOnEscape
+                                   : Popup.CloseOnEscape | Popup.CloseOnPressOutside
+
+    onClosed: {
+        if (waitingForBrowser) {
+            isLoading = false
+            mainController.authManager.cancelSso()
+        }
+    }
 
     Timer {
         id: smsTimer
@@ -43,6 +62,9 @@ Popup {
 
     onOpened: {
         errorMessage = ""
+        isLoading = false
+        mode = ssoEnabled ? "sso" : "login"
+        mainController.authManager.fetchFeatures()
         usernameField.text = ""
         passwordField.text = ""
         phoneField.text = ""
@@ -56,6 +78,17 @@ Popup {
     // Connect to AuthManager signals
     Connections {
         target: loginDialog.mainController ? loginDialog.mainController.authManager : null
+
+        // The answer can arrive after the dialog is already open.
+        function onFeaturesChanged() {
+            if (loginDialog.isLoading) return
+            if (loginDialog.ssoEnabled && loginDialog.mode === "login" && usernameField.text === "") {
+                loginDialog.mode = "sso"
+            } else if ((!loginDialog.ssoEnabled && loginDialog.mode === "sso")
+                       || (!loginDialog.registerEnabled && loginDialog.mode === "register")) {
+                loginDialog.mode = "login"
+            }
+        }
 
         function onLoginSuccess() {
             loginDialog.isLoading = false
@@ -97,6 +130,7 @@ Popup {
         Text {
             text: {
                 switch (loginDialog.mode) {
+                case "sso":
                 case "login": return qsTr("Login")
                 case "register": return qsTr("Register")
                 case "sms-login": return qsTr("SMS Login")
@@ -106,6 +140,19 @@ Popup {
             font.weight: Font.Bold
             color: Theme.text
             Layout.alignment: Qt.AlignHCenter
+        }
+
+        // ---- Keycloak ----
+        Text {
+            visible: loginDialog.mode === "sso"
+            text: loginDialog.waitingForBrowser
+                  ? qsTr("Complete the sign-in on the page that opened in your browser.")
+                  : qsTr("Your browser will open. Enter your username and password there.")
+            color: Theme.textSecondary
+            font.pixelSize: Theme.fontSizeMedium
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
+            Layout.fillWidth: true
         }
 
         // ---- Username/Password Login ----
@@ -273,8 +320,10 @@ Popup {
         QDButton {
             Layout.fillWidth: true
             text: {
+                if (loginDialog.waitingForBrowser) return qsTr("Waiting for the browser...")
                 if (loginDialog.isLoading) return qsTr("Please wait...")
                 switch (loginDialog.mode) {
+                case "sso": return qsTr("Sign in with corporate account")
                 case "login": return qsTr("Login")
                 case "register": return qsTr("Register")
                 case "sms-login": return qsTr("Login")
@@ -292,7 +341,43 @@ Popup {
             spacing: Theme.spacingSmall
 
             Text {
-                visible: loginDialog.mode !== "register"
+                visible: loginDialog.waitingForBrowser
+                text: qsTr("Cancel")
+                color: Theme.primary
+                font.pixelSize: Theme.fontSizeSmall
+                Layout.alignment: Qt.AlignHCenter
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        loginDialog.isLoading = false
+                        loginDialog.mainController.authManager.cancelSso()
+                    }
+                }
+            }
+
+            Text {
+                visible: loginDialog.ssoEnabled && !loginDialog.isLoading
+                text: loginDialog.mode === "sso" ? qsTr("Sign in with a local account")
+                                                 : qsTr("Sign in with corporate account")
+                color: Theme.primary
+                font.pixelSize: Theme.fontSizeSmall
+                Layout.alignment: Qt.AlignHCenter
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        loginDialog.errorMessage = ""
+                        loginDialog.mode = loginDialog.mode === "sso" ? "login" : "sso"
+                    }
+                }
+            }
+
+            Text {
+                visible: loginDialog.registerEnabled && loginDialog.mode !== "register"
+                         && loginDialog.mode !== "sso"
                 text: loginDialog.mode === "login"
                       ? qsTr("Don't have an account? Register")
                       : qsTr("Don't have an account? Register")
@@ -311,7 +396,7 @@ Popup {
             }
 
             Text {
-                visible: loginDialog.mode !== "login"
+                visible: loginDialog.mode === "register" || loginDialog.mode === "sms-login"
                 text: qsTr("Already have an account? Login")
                 color: Theme.primary
                 font.pixelSize: Theme.fontSizeSmall
@@ -387,6 +472,13 @@ Popup {
     function _translateError(code, fallback) {
         var map = {
             "INVALID_CREDENTIALS": qsTr("Invalid username or password"),
+            "SSO_NOT_ALLOWED": qsTr("Your account is not authorized for this application. Ask IT to add you to the technical service group."),
+            "SSO_REJECTED": qsTr("Sign-in was not accepted. Please try again."),
+            "SSO_CANCELLED": qsTr("Sign-in was cancelled."),
+            "SSO_TIMEOUT": qsTr("Sign-in timed out. Please try again."),
+            "SSO_BROWSER": qsTr("The browser could not be opened."),
+            "SSO_UNAVAILABLE": qsTr("The sign-in service cannot be reached right now. Please try again shortly."),
+            "REGISTRATION_DISABLED": qsTr("Registration is closed. Ask IT for an account."),
             "ACCOUNT_DISABLED": qsTr("Account is disabled"),
             "USERNAME_EXISTS": qsTr("Username already exists"),
             "PHONE_EXISTS": qsTr("Phone number already registered"),
@@ -406,6 +498,8 @@ Popup {
 
     function isFormValid() {
         switch (loginDialog.mode) {
+        case "sso":
+            return loginDialog.ssoEnabled
         case "login":
             return usernameField.text.length > 0 && passwordField.text.length > 0
         case "sms-login":
@@ -422,6 +516,9 @@ Popup {
         loginDialog.isLoading = true
 
         switch (loginDialog.mode) {
+        case "sso":
+            loginDialog.mainController.authManager.loginWithSso()
+            break
         case "login":
             loginDialog.mainController.authManager.login(
                 usernameField.text, passwordField.text)

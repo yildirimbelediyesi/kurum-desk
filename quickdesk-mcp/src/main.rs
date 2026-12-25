@@ -30,8 +30,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let event_bus = EventBus::new(500);
 
-    let auth_token = config.auth_token();
-    let ws = ws_client::WsClient::connect(&config.ws_url, auth_token, event_bus).await?;
+    if config.transport == TransportMode::Http
+        && config.http_token.as_deref().unwrap_or_default().is_empty()
+    {
+        return Err("HTTP transport requires --http-token / QUICKDESK_HTTP_TOKEN".into());
+    }
+
+    let ws = ws_client::WsClient::connect(&config.ws_url, config.token_source(), event_bus).await?;
 
     if let Some(ref devices) = config.allowed_devices {
         tracing::info!("Allowed devices: {:?}", devices);

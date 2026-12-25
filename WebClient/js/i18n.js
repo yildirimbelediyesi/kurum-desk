@@ -4,6 +4,8 @@
  * Supports zh-CN and en-US with auto-detection and localStorage persistence.
  */
 
+import { VARSAYILAN_SUNUCU } from './marka.js';
+
 const STORAGE_KEY = 'quickdesk_lang';
 
 const zh = {
@@ -51,7 +53,7 @@ const zh = {
     'settings.network': '网络设置',
     'settings.signalingServer': '信令服务器',
     'settings.signalingServerDesc': '设置默认的信令服务器地址，用于 WebRTC 连接协商。',
-    'settings.signalingServer.placeholder': 'wss://qdsignaling.quickcoder.cc',
+    'settings.signalingServer.placeholder': VARSAYILAN_SUNUCU,
     'settings.signalingServerSaved': '信令服务器地址已保存',
     'settings.video': '视频设置',
     'settings.videoCodec': '首选视频编码器',
@@ -406,7 +408,7 @@ const en = {
     'settings.network': 'Network Settings',
     'settings.signalingServer': 'Signaling Server',
     'settings.signalingServerDesc': 'Set the default signaling server address for WebRTC connection negotiation.',
-    'settings.signalingServer.placeholder': 'wss://qdsignaling.quickcoder.cc',
+    'settings.signalingServer.placeholder': VARSAYILAN_SUNUCU,
     'settings.signalingServerSaved': 'Signaling server address saved',
     'settings.video': 'Video Settings',
     'settings.videoCodec': 'Preferred Video Codec',

@@ -50,6 +50,8 @@ func (h *AdminAdminsHandler) manage(c *gin.Context, change func(*service.AdminAc
 		ProblemConflict(c, "LAST_SUPER_ADMIN", "One enabled super administrator must remain")
 	case errors.Is(err, service.ErrAdminConflict), errors.Is(err, gorm.ErrDuplicatedKey):
 		ProblemConflict(c, ProblemCodeConflict, "Username is already in use")
+	case errors.Is(err, service.ErrAdminManaged):
+		ProblemConflict(c, "SSO_MANAGED", "Name, role and password of this account are managed in Keycloak")
 	case errors.Is(err, service.ErrAdminInput):
 		ProblemBadRequest(c, ProblemCodeInvalidRequest, "Invalid administrator name or password length")
 	case errors.Is(err, gorm.ErrRecordNotFound):

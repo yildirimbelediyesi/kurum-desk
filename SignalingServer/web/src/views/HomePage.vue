@@ -29,7 +29,7 @@
         </el-tooltip>
       </div>
       <div v-for="[key,label] in channels" :key="key">{{ t(label) }} <b>{{ count(connections?.[key]) }}</b></div>
-      <InstanceDetails/>
+      <InstanceDetails v-if="!technician"/>
     </section>
     <ActivityLog ref="activity" :today="connections?.today_connections"/>
   </div>
@@ -44,8 +44,10 @@ import InstanceDetails from '../components/InstanceDetails.vue'
 import ApiHealth from '../components/ApiHealth.vue'
 import TrendChart from '../components/TrendChart.vue'
 import ActivityLog from '../components/ActivityLog.vue'
+import {canOpen, isTechnician} from '../utils/access.js'
 
 const { t, locale } = useI18n()
+const technician=isTechnician()
 const auto=ref(true), pending=ref(false), updateTime=ref(null)
 const stats=ref(null), connections=ref(null), trends=ref(), activity=ref()
 const channels=[['signal_hosts','ops.signalHosts'],['signal_clients','ops.signalClients'],['event_streams','ops.eventStreams'],['websocket_connections','ops.socketTotal']]
@@ -66,7 +68,7 @@ const cards=computed(()=>{
      note:t('ops.diagnose')},
     {label:t('ops.users'), value:data?.users_total, icon:User, color:'purple', to:'/users',
      note:t('ops.activeUsers',{n:count(data?.today_active_users)})}
-  ]
+  ].filter(card=>canOpen(card.to))
 })
 let alive=true
 let timer
@@ -113,7 +115,7 @@ onUnmounted(()=>{
 .kpi-name { display:flex; align-items:center; color:#445770; gap:9px; font-weight:500 }
 .kpi-name .el-icon:first-child { width:30px; height:30px; background:var(--tint); color:var(--tone); border-radius:8px; font-size:17px; flex:none }
 .kpi-name .go { margin-left:auto; color:#8796ad; font-size:13px }
-.kpi.blue { --tone:#2363d7; --tint:#ebf2ff }
+.kpi.blue { --tone:var(--accent); --tint:var(--accent-tint) }
 .kpi.green { --tone:#108363; --tint:#e2f7f0 }
 .kpi.amber { --tone:#ab5a05; --tint:#fff2dc }
 .kpi.purple { --tone:#7656c0; --tint:#f1edff }

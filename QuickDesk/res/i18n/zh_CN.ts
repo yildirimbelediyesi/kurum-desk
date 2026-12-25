@@ -643,6 +643,58 @@
 <context>
     <name>LoginDialog</name>
     <message>
+        <source>Complete the sign-in on the page that opened in your browser.</source>
+        <translation>请在浏览器打开的页面中完成登录。</translation>
+    </message>
+    <message>
+        <source>Your browser will open. Enter your username and password there.</source>
+        <translation>将打开浏览器，请在其中输入用户名和密码。</translation>
+    </message>
+    <message>
+        <source>Waiting for the browser...</source>
+        <translation>正在等待浏览器...</translation>
+    </message>
+    <message>
+        <source>Sign in with corporate account</source>
+        <translation>使用单位账号登录</translation>
+    </message>
+    <message>
+        <source>Sign in with a local account</source>
+        <translation>使用本地账号登录</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Your account is not authorized for this application. Ask IT to add you to the technical service group.</source>
+        <translation>您的账号无权使用此应用，请联系 IT 将您加入技术服务组。</translation>
+    </message>
+    <message>
+        <source>Sign-in was not accepted. Please try again.</source>
+        <translation>登录未被接受，请重试。</translation>
+    </message>
+    <message>
+        <source>Sign-in was cancelled.</source>
+        <translation>登录已取消。</translation>
+    </message>
+    <message>
+        <source>Sign-in timed out. Please try again.</source>
+        <translation>登录超时，请重试。</translation>
+    </message>
+    <message>
+        <source>The browser could not be opened.</source>
+        <translation>无法打开浏览器。</translation>
+    </message>
+    <message>
+        <source>The sign-in service cannot be reached right now. Please try again shortly.</source>
+        <translation>暂时无法连接登录服务，请稍后重试。</translation>
+    </message>
+    <message>
+        <source>Registration is closed. Ask IT for an account.</source>
+        <translation>注册已关闭，请联系 IT 获取账号。</translation>
+    </message>
+    <message>
         <location filename="../../qml/quickdeskcomponent/LoginDialog.qml" line="73"/>
         <source>Registration successful! Please login.</source>
         <translation>注册成功！请登录。</translation>
@@ -4655,6 +4707,37 @@ Access Code: %2</source>
     <message>
         <source>Close</source>
         <translation>关闭</translation>
+    </message>
+</context>
+<context>
+    <name>quickdesk::SsoLoginFlow</name>
+    <message>
+        <source>Page not found</source>
+        <translation>页面不存在</translation>
+    </message>
+    <message>
+        <source>This sign-in link is not valid</source>
+        <translation>此登录链接无效</translation>
+    </message>
+    <message>
+        <source>Start again from the application.</source>
+        <translation>请从应用重新开始。</translation>
+    </message>
+    <message>
+        <source>Sign-in was not completed</source>
+        <translation>登录未完成</translation>
+    </message>
+    <message>
+        <source>You can close this page and try again from the application.</source>
+        <translation>您可以关闭此页面并从应用重试。</translation>
+    </message>
+    <message>
+        <source>You can return to the application</source>
+        <translation>您可以返回应用</translation>
+    </message>
+    <message>
+        <source>Your account is being checked. You can close this page.</source>
+        <translation>正在验证您的账号，可以关闭此页面。</translation>
     </message>
 </context>
 </TS>

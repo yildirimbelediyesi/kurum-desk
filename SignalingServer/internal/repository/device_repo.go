@@ -140,6 +140,12 @@ func (r *DeviceRepository) SetMachineFingerprint(ctx context.Context, deviceID, 
 		Update("machine_fingerprint", fp).Error
 }
 
+func (r *DeviceRepository) SetHostName(ctx context.Context, deviceID, name string) error {
+	return r.db.WithContext(ctx).Model(&models.Device{}).
+		Where("device_id = ? AND host_name <> ?", deviceID, name).
+		UpdateColumn("host_name", name).Error
+}
+
 func (r *DeviceRepository) SetDeviceName(ctx context.Context, deviceID, name string) error {
 	return r.db.WithContext(ctx).Model(&models.Device{}).
 		Where("device_id = ?", deviceID).
@@ -193,7 +199,7 @@ func (r *DeviceRepository) adminQuery(ctx context.Context, p AdminListParams) *g
 	q := r.db.WithContext(ctx).Model(&models.Device{})
 	if search := strings.TrimSpace(p.Search); search != "" {
 		like := "%" + strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(search) + "%"
-		q = q.Where("(device_id LIKE ? ESCAPE '!' OR LOWER(device_name) LIKE LOWER(?) ESCAPE '!')", like, like)
+		q = q.Where("(device_id LIKE ? ESCAPE '!' OR LOWER(device_name) LIKE LOWER(?) ESCAPE '!' OR LOWER(host_name) LIKE LOWER(?) ESCAPE '!')", like, like, like)
 	}
 	if strings.TrimSpace(p.OS) != "" {
 		q = q.Where("LOWER(TRIM(COALESCE(os, ''))) IN ?", adminOSAliases(p.OS))
@@ -213,7 +219,9 @@ func adminDeviceOrder(q *gorm.DB, p AdminListParams) *gorm.DB {
 		column = p.Sort
 	case "last_seen_at":
 		column = "COALESCE(last_seen_at, '-infinity'::timestamptz)"
-	case "os", "app_version", "device_name":
+	case "device_name":
+		column = "LOWER(COALESCE(NULLIF(device_name, ''), host_name, ''))"
+	case "os", "app_version":
 		column = "LOWER(COALESCE(" + p.Sort + ", ''))"
 	}
 	order, comparison := " DESC", " < "

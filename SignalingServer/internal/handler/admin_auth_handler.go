@@ -24,10 +24,11 @@ type AdminAuthHandler struct {
 	admins *service.AdminUserService
 	tokens *service.TokenService
 	audit  *service.AuditService
+	oidc   *service.OIDCService // nil or disabled = local accounts only
 }
 
-func NewAdminAuthHandler(admins *service.AdminUserService, tokens *service.TokenService, audit *service.AuditService) *AdminAuthHandler {
-	return &AdminAuthHandler{admins: admins, tokens: tokens, audit: audit}
+func NewAdminAuthHandler(admins *service.AdminUserService, tokens *service.TokenService, audit *service.AuditService, oidc *service.OIDCService) *AdminAuthHandler {
+	return &AdminAuthHandler{admins: admins, tokens: tokens, audit: audit, oidc: oidc}
 }
 
 type adminLoginReq struct {
@@ -86,7 +87,7 @@ func (h *AdminAuthHandler) CreateSession(c *gin.Context) {
 			return
 		}
 	}
-	if !h.writeAdminSession(c, u) {
+	if !h.writeAdminSession(c, u, nil) {
 		return
 	}
 	h.audit.Log(c.Request.Context(), u.ID, u.Username, "admin.login", "admin_user", formatUint(u.ID), "", c.ClientIP())
@@ -127,7 +128,7 @@ func (h *AdminAuthHandler) CreateSessionFromTOTP(c *gin.Context) {
 		ProblemUnauthorized(c, ProblemCodeInvalidCredentials, "Invalid TOTP code")
 		return
 	}
-	if !h.writeAdminSession(c, u) {
+	if !h.writeAdminSession(c, u, nil) {
 		return
 	}
 	h.audit.Log(c.Request.Context(), u.ID, u.Username, "admin.login.totp", "admin_user", formatUint(u.ID), "", c.ClientIP())
@@ -140,7 +141,7 @@ func adminLoginIdentity(u *models.AdminUser) string {
 	return formatUint(u.ID) + "." + hex.EncodeToString(stamp[:])
 }
 
-func (h *AdminAuthHandler) writeAdminSession(c *gin.Context, u *models.AdminUser) bool {
+func (h *AdminAuthHandler) writeAdminSession(c *gin.Context, u *models.AdminUser, identity *service.OIDCIdentity) bool {
 	ctx := c.Request.Context()
 	var tokens service.SessionTokens
 	err := h.admins.CompleteLogin(ctx, u, func() error {
@@ -149,6 +150,9 @@ func (h *AdminAuthHandler) writeAdminSession(c *gin.Context, u *models.AdminUser
 			UserAgent: c.Request.UserAgent(),
 			IP:        c.ClientIP(),
 		})
+		if err == nil && identity != nil {
+			err = h.oidc.Bind(ctx, tokens.FamilyID, identity)
+		}
 		return err
 	})
 	if err != nil {
@@ -163,15 +167,7 @@ func (h *AdminAuthHandler) writeAdminSession(c *gin.Context, u *models.AdminUser
 		return false
 	}
 	c.JSON(http.StatusOK, adminLoginResp{
-		Admin: gin.H{
-			"id":           u.ID,
-			"username":     u.Username,
-			"email":        u.Email,
-			"role":         u.Role,
-			"status":       u.Status,
-			"totp_enabled": u.TOTPEnabled,
-			"last_login":   u.LastLogin,
-		},
+		Admin:            adminJSON(u),
 		AccessToken:      tokens.AccessToken,
 		AccessExpiresAt:  tokens.AccessExpiresAt.UTC().Format("2006-01-02T15:04:05Z"),
 		RefreshToken:     tokens.RefreshToken,
@@ -187,6 +183,10 @@ func (h *AdminAuthHandler) RefreshToken(c *gin.Context) {
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		ProblemBadRequest(c, ProblemCodeInvalidRequest, err.Error())
+		return
+	}
+	account, ok := h.recheckOIDC(c, req.RefreshToken)
+	if !ok {
 		return
 	}
 	tokens, err := h.tokens.RotateRefreshToken(c.Request.Context(), service.ScopeAdmin, req.RefreshToken)
@@ -208,12 +208,29 @@ func (h *AdminAuthHandler) RefreshToken(c *gin.Context) {
 		}
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{
+	out := gin.H{
 		"access_token":       tokens.AccessToken,
 		"access_expires_at":  tokens.AccessExpiresAt.UTC().Format("2006-01-02T15:04:05Z"),
 		"refresh_token":      tokens.RefreshToken,
 		"refresh_expires_at": tokens.RefreshExpiresAt.UTC().Format("2006-01-02T15:04:05Z"),
-	})
+	}
+	if account != nil {
+		out["admin"] = adminJSON(account) // the console redraws when the role changed
+	}
+	c.JSON(http.StatusOK, out)
+}
+
+func adminJSON(u *models.AdminUser) gin.H {
+	return gin.H{
+		"id":           u.ID,
+		"username":     u.Username,
+		"email":        u.Email,
+		"role":         u.Role,
+		"status":       u.Status,
+		"totp_enabled": u.TOTPEnabled,
+		"sso":          u.OIDCSubject != nil,
+		"last_login":   u.LastLogin,
+	}
 }
 
 // DeleteCurrentSession handles DELETE /v1/admin/auth/sessions/current.
@@ -227,6 +244,7 @@ func (h *AdminAuthHandler) DeleteCurrentSession(c *gin.Context) {
 	}
 	if family != "" {
 		_ = h.tokens.RevokeFamilyForSubject(c.Request.Context(), service.ScopeAdmin, aid, family)
+		h.signOutOIDC(family)
 	}
 	h.audit.Log(c.Request.Context(), aid, "", "admin.logout", "admin_user", formatUint(aid), "", c.ClientIP())
 	c.JSON(http.StatusOK, gin.H{"status": "ok"})
@@ -276,11 +294,15 @@ func (h *AdminTOTPHandler) Setup(c *gin.Context) {
 		ProblemForbidden(c, ProblemCodeAccountDisabled, "Account disabled")
 		return
 	}
+	if u.OIDCSubject != nil {
+		ProblemConflict(c, "SSO_MANAGED", "Two-factor authentication is managed by the identity provider")
+		return
+	}
 	if u.TOTPEnabled {
 		ProblemConflict(c, "TOTP_ALREADY_ENABLED", "Two-factor authentication is already enabled")
 		return
 	}
-	key, err := totp.Generate(totp.GenerateOpts{Issuer: "QuickDesk", AccountName: u.Username})
+	key, err := totp.Generate(totp.GenerateOpts{Issuer: service.MarkaAdi, AccountName: u.Username})
 	if err != nil {
 		ProblemInternal(c, err.Error())
 		return

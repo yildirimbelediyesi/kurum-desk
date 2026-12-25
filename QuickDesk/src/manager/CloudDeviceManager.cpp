@@ -508,6 +508,43 @@ void CloudDeviceManager::refreshDeviceAccessCodeNow(
         });
 }
 
+void CloudDeviceManager::reportHostName()
+{
+    if (!m_hostManager || m_hostManager->lanAccess()->lanOnly()) return;
+    const auto deviceId = m_hostManager->deviceId();
+    const auto name = QSysInfo::machineHostName().trimmed().left(64);
+    const auto target = httpBaseUrl() + deviceId;
+    if (deviceId.isEmpty() || name.isEmpty() || m_hostManager->deviceSecret().isEmpty() ||
+        m_hostNameSentFor == target) {
+        return;
+    }
+    m_hostNameSentFor = target;
+    const QUrl url(httpBaseUrl() + "v1/devices/" + deviceId + "/host-name");
+    const auto body = QString::fromUtf8(
+        QJsonDocument(QJsonObject{{"host_name", name}}).toJson(QJsonDocument::Compact));
+    infra::HttpRequest::instance().sendPutRequest(
+        url, deviceSecretHeaders(), body, kRequestTimeoutMs,
+        [self = QPointer<CloudDeviceManager>(this), target](
+            int statusCode, const std::string& errorMsg, const std::string&) {
+            if (!self) {
+                return;
+            }
+            QMetaObject::invokeMethod(self, [self, target, statusCode, errorMsg]() {
+                if (!self) {
+                    return;
+                }
+                if (statusCode == 200 && errorMsg.empty()) {
+                    LOG_INFO("[CloudDeviceManager] Computer name reported");
+                    return;
+                }
+                LOG_WARN("[CloudDeviceManager] Computer name not reported: status={}", statusCode);
+                if (self->m_hostNameSentFor == target) {
+                    self->m_hostNameSentFor.clear();
+                }
+            });
+        });
+}
+
 void CloudDeviceManager::resetAccessSync()
 {
     m_accessSyncRetry.stop();
@@ -529,6 +566,7 @@ void CloudDeviceManager::syncAccessCode(const QString& deviceId, const QString& 
         accessCode != m_hostManager->accessCode()) {
         return;
     }
+    reportHostName();
     const auto request = m_accessSync.begin(deviceId, accessCode);
     if (!request) {
         return;

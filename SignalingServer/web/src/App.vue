@@ -1,16 +1,16 @@
 <template>
-  <el-config-provider :locale="locale === 'zh-CN' ? zhElement : enElement">
+  <el-config-provider :locale="elementLocales[locale]">
     <router-view v-if="isLogin" />
     <div v-else class="console-layout" :class="{ 'nav-open': menuOpen }" @keydown.esc="closeNav">
       <button v-if="menuOpen" class="nav-mask" :aria-label="t('ops.closeMenu')" @click="closeNav" />
       <aside id="admin-nav" class="console-nav" :aria-label="t('nav.adminPanel')">
         <div class="nav-brand">
-          <span class="brand-mark"><el-icon><Monitor /></el-icon></span>
+          <img class="brand-mark" :src="logo" alt="">
           <strong :title="siteName">{{ siteName }}</strong>
           <el-button class="mobile-toggle" text :icon="Close" :aria-label="t('ops.closeMenu')" @click="closeNav" />
         </div>
         <nav>
-          <section v-for="group in groups" :key="group.key" class="nav-section">
+          <section v-for="group in visibleGroups" :key="group.key" class="nav-section">
             <div class="nav-group-label">{{ t('ops.' + group.key) }}</div>
             <router-link v-for="[path, label, icon] in group.items" :key="path" :to="path"
               :class="{ selected: activePath === path }" :aria-current="activePath === path ? 'page' : undefined"
@@ -39,10 +39,11 @@
           <div class="session-tools">
             <el-dropdown trigger="click" @command="setLocale">
               <button class="header-control" :aria-label="t('ops.language')">
-                <el-icon><Connection /></el-icon>{{ locale === 'zh-CN' ? '中文' : 'EN' }}<el-icon><ArrowDown /></el-icon>
+                <el-icon><Connection /></el-icon>{{ { 'tr-TR':'TR', 'zh-CN':'中文' }[locale] || 'EN' }}<el-icon><ArrowDown /></el-icon>
               </button>
               <template #dropdown>
                 <el-dropdown-menu>
+                  <el-dropdown-item command="tr-TR" :disabled="locale === 'tr-TR'">Türkçe</el-dropdown-item>
                   <el-dropdown-item command="zh-CN" :disabled="locale === 'zh-CN'">简体中文</el-dropdown-item>
                   <el-dropdown-item command="en-US" :disabled="locale === 'en-US'">English</el-dropdown-item>
                 </el-dropdown-menu>
@@ -51,13 +52,13 @@
             <el-dropdown trigger="click" @command="onAccount">
               <button class="header-control user-menu" :aria-label="t('ops.preferences')">
                 <span class="nav-avatar">{{ adminName.slice(0, 1).toUpperCase() }}</span>
-                <span class="nav-identity"><b>{{ adminName }}</b><small>{{ admin?.role === 'super_admin' ? t('ops.super') : t('ops.operator') }}</small></span>
+                <span class="nav-identity"><b>{{ adminName }}</b><small>{{ t(roleKey(admin?.role)) }}</small></span>
                 <el-icon><ArrowDown /></el-icon>
               </button>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item command="account" :icon="User">{{ t('ops.preferences') }}</el-dropdown-item>
-                  <el-dropdown-item command="logout" divided :icon="SwitchButton">{{ t('nav.logout') }}</el-dropdown-item>
+                  <el-dropdown-item v-if="!technician" command="account" :icon="User">{{ t('ops.preferences') }}</el-dropdown-item>
+                  <el-dropdown-item command="logout" :divided="!technician" :icon="SwitchButton">{{ t('nav.logout') }}</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -77,20 +78,25 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessageBox } from 'element-plus'
 import zhElement from 'element-plus/es/locale/lang/zh-cn'
+import logo from './assets/logo.svg'
+import { MARKA_ADI } from './marka.js'
 import enElement from 'element-plus/es/locale/lang/en'
-import { DataLine, Monitor, Setting, User, UserFilled, SwitchButton, Tools, Connection, Folder, Document,
+import trElement from 'element-plus/es/locale/lang/tr'
+import { DataLine, Odometer, Monitor, Setting, User, UserFilled, SwitchButton, Tools, Connection, Folder, Document,
   Files, Link, Close, ArrowDown, ArrowRight, Menu } from '@element-plus/icons-vue'
 import { useSettingsStore } from './stores/settings.js'
 import { getAdminInfo, logout, onSessionEnded } from './api/auth.js'
 import { setLocale } from './i18n'
+import { canOpen, roleKey } from './utils/access.js'
 
 const { t, locale } = useI18n()
+const elementLocales = { 'tr-TR':trElement, 'zh-CN':zhElement, 'en-US':enElement }
 const route = useRoute()
 const router = useRouter()
 const settings = useSettingsStore()
-const siteName = computed(() => settings.siteName || 'QuickDesk')
+const siteName = computed(() => settings.siteName || MARKA_ADI)
 const groups = [
-  { key: 'monitor', items: [['/home', 'dashboard', DataLine]] },
+  { key: 'monitor', items: [['/home', 'dashboard', DataLine], ['/health', 'health', Odometer]] },
   { key: 'assets', items: [['/devices','devices',Monitor], ['/device-groups','deviceGroups',Folder], ['/users','users',UserFilled]] },
   { key: 'operations', items: [['/audit-logs','auditLogs',Document], ['/system-logs','systemLogs',Files], ['/webhooks','webhooks',Link]] },
   { key: 'admin', items: [['/preset','preset',Setting], ['/settings','settings',Tools], ['/admin-users','adminUsers',User]] },
@@ -100,6 +106,9 @@ const activeGroup = computed(() => groups.find(g => g.items.some(([path]) => pat
 const isLogin = computed(() => route.name === 'Login')
 const admin = ref(getAdminInfo())
 const adminName = computed(() => admin.value?.username || t('ops.operator'))
+const technician = computed(() => admin.value?.role === 'technician')
+const visibleGroups = computed(() => groups
+  .map(g => ({ ...g, items:g.items.filter(([path]) => canOpen(path, technician.value)) })).filter(g => g.items.length))
 const menuOpen = ref(false)
 const main = ref(null)
 const narrow = window.matchMedia('(max-width: 830px)')
@@ -123,7 +132,10 @@ async function signOut() {
   await logout()
   router.replace('/login')
 }
-function updateIdentity() { admin.value = getAdminInfo() }
+function updateIdentity() {
+  admin.value = getAdminInfo()
+  if (!isLogin.value && !canOpen(route.path, technician.value)) router.replace('/home')
+}
 function handleStorage(event) {
   if (event.key === 'quickdesk_admin_info' || event.key === null) {
     // A tab cannot retain the previous operator's open forms after sign-out or an account switch.

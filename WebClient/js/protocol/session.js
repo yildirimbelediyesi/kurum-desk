@@ -5,6 +5,7 @@
  * 集成 WebSocket 传输、Jingle XML 编解码、SPAKE2 认证、RTCPeerConnection
  */
 
+import { VARSAYILAN_SUNUCU } from '../marka.js';
 import { normalizeIceServers } from '../ice-config-fetcher.js';
 import { JingleBuilder } from '../signaling/jingle-builder.js';
 import { localCandidate, localSDP, validLanSession, lanAddress } from './lan-access.js';
@@ -38,7 +39,7 @@ export class Session extends EventTarget {
     constructor(options = {}) {
         super();
         
-        this.signalingUrl = options.signalingUrl || 'wss://qdsignaling.quickcoder.cc';
+        this.signalingUrl = options.signalingUrl || VARSAYILAN_SUNUCU;
         this.lanClientId = options.lanClientId || '';
         this.iceServers = this.lanClientId ? [] : options.iceServers || [];
         this.relayOnly = !this.lanClientId && options.iceTransportPolicy === 'relay';

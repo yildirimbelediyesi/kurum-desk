@@ -1,9 +1,8 @@
 ; QuickDesk Inno Setup Script
 ; Version placeholders are replaced by package_qd_win.bat before compilation
 
-#define MyAppName "QuickDesk"
-#define MyAppPublisher "QuickCoder"
-#define MyAppURL "https://github.com/user/QuickDesk"
+; Name, publisher, file names: written by marka/uygula.py
+#include "marka.iss"
 #define MyAppExeName "QuickDesk.exe"
 #define MyAppCopyright "Copyright (C) QuickCoder 2018-2038. All rights reserved."
 
@@ -20,6 +19,12 @@
 #ifndef MyIconPath
   #define MyIconPath "..\..\QuickDesk\res\QuickDesk.ico"
 #endif
+; Computer health service. Built in only when package_qd_win.bat finds izleme\paket-ayar.json.
+#ifdef MyIzlemeAyar
+  #ifndef MyIzlemeExe
+    #define MyIzlemeExe "..\..\izleme\hizmet\target\release\desk-izleme.exe"
+  #endif
+#endif
 
 [Setup]
 AppId={{B7E3F2A1-8C4D-4E5F-9A6B-1D2E3F4A5B6C}
@@ -29,11 +34,12 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppCopyright={#MyAppCopyright}
-DefaultDirName={autopf}\{#MyAppName}
+; Folder, service and settings names stay QuickDesk so existing devices keep their ID.
+DefaultDirName={autopf}\QuickDesk
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=no
 OutputDir={#MyOutputDir}
-OutputBaseFilename=QuickDesk-win-x64-setup
+OutputBaseFilename={#MyDosyaAdi}-win-x64-setup
 SetupIconFile={#MyIconPath}
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/max
@@ -48,6 +54,7 @@ CloseApplications=force
 CloseApplicationsFilter=*.exe
 
 [Languages]
+Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
 
@@ -56,6 +63,9 @@ english.WelcomeLabel2=This will install [name/ver] on your computer.%n%nPlease r
 chinesesimplified.WelcomeLabel2=即将在您的计算机上安装 [name/ver]。%n%n请在继续之前阅读以下重要信息。
 
 [CustomMessages]
+turkish.CreateStartMenuShortcut=Başlat menüsüne kısayol ekle
+turkish.VirtualDisplayDriver=Sanal ekran sürücüsü:
+turkish.InstallVirtualDisplayDriver=Sanal ekran sürücüsünü kur (yalnızca sanal ekran özelliği için gerekir)
 english.CreateStartMenuShortcut=Create a Start Menu shortcut
 chinesesimplified.CreateStartMenuShortcut=创建开始菜单快捷方式
 english.VirtualDisplayDriver=Virtual Display Driver:
@@ -69,7 +79,9 @@ var
 
 function GetDisclaimerTitle: String;
 begin
-  if ActiveLanguage = 'chinesesimplified' then
+  if ActiveLanguage = 'turkish' then
+    Result := 'Sorumluluk notu'
+  else if ActiveLanguage = 'chinesesimplified' then
     Result := '免责声明'
   else
     Result := 'Disclaimer';
@@ -77,7 +89,9 @@ end;
 
 function GetDisclaimerDescription: String;
 begin
-  if ActiveLanguage = 'chinesesimplified' then
+  if ActiveLanguage = 'turkish' then
+    Result := 'Devam etmeden önce lütfen okuyun.'
+  else if ActiveLanguage = 'chinesesimplified' then
     Result := '请在继续之前仔细阅读以下免责声明。'
   else
     Result := 'Please read the following disclaimer carefully before proceeding.';
@@ -85,7 +99,9 @@ end;
 
 function GetDisclaimerSubCaption: String;
 begin
-  if ActiveLanguage = 'chinesesimplified' then
+  if ActiveLanguage = 'turkish' then
+    Result := '"İleri" düğmesine basarak aşağıdakileri okuduğunuzu ve kabul ettiğinizi onaylarsınız:'
+  else if ActiveLanguage = 'chinesesimplified' then
     Result := '点击"下一步"即表示您已阅读并同意以下内容：'
   else
     Result := 'By clicking "Next", you acknowledge that you have read and agree to the following:';
@@ -93,7 +109,37 @@ end;
 
 function GetDisclaimerBody: String;
 begin
-  if ActiveLanguage = 'chinesesimplified' then
+  if ActiveLanguage = 'turkish' then
+    Result := 
+      'SORUMLULUK NOTU'#13#10 +
+      '==============='#13#10 +
+      ''#13#10 +
+      '1. Bu yazılım yalnızca yasal amaçlarla, uzaktan teknik destek için kullanılır.'#13#10 +
+      ''#13#10 +
+      '2. Bir bilgisayara bağlanmadan önce kullanıcısının veya sorumlusunun izni alınmalıdır.'#13#10 +
+      '   İzinsiz erişim yürürlükteki mevzuata aykırı olabilir.'#13#10 +
+      ''#13#10 +
+      '3. Geliştirici, yazılımın kötüye kullanılmasından sorumlu değildir.'#13#10 +
+      ''#13#10 +
+      '4. Yazılımı kullanırken yürürlükteki tüm mevzuata uymayı kabul edersiniz.'#13#10 +
+      ''#13#10 +
+      '5. Yazılım "OLDUĞU GİBİ" sunulur; açık veya örtülü hiçbir garanti verilmez.'#13#10 +
+      ''#13#10 +
+      '6. Kuruluma devam ederek bu notu okuduğunuzu ve kabul ettiğinizi onaylarsınız.'#13#10
+#ifdef MyIzlemeAyar
+      + ''#13#10 +
+      'BİLGİSAYAR SAĞLIĞI'#13#10 +
+      '=================='#13#10 +
+      ''#13#10 +
+      'Bu paket, arızaları ve güvenlik sorunlarını bulmak için bir ölçüm hizmeti kurar.'#13#10 +
+      'Hizmet yalnızca okur ve kurumun kendi sunucusuna şunları gönderir:'#13#10 +
+      '- İşlemci, bellek, disk ve ağ kullanımı; en çok kaynak kullanan programlar'#13#10 +
+      '- Programların bağlandığı ağ adresleri (7 gün saklanır)'#13#10 +
+      '- Çalışan yeni programlar, başlangıç kayıtları, hizmetler ve zamanlanmış görevler'#13#10 +
+      '- Tarayıcı eklentileri ile Windows Defender durumu ve buldukları'#13#10 +
+      'Ekran görüntüsü, tuş vuruşu, gezilen sayfalar, dosya içeriği ve kullanıcı adı toplanmaz.'#13#10
+#endif
+  else if ActiveLanguage = 'chinesesimplified' then
     Result :=
       '免责声明'#13#10 +
       '========'#13#10#13#10 +
@@ -109,6 +155,18 @@ begin
       '5. 本软件按"原样"提供，不提供任何明示或暗示的保证。'#13#10 +
       '   使用风险由您自行承担。'#13#10#13#10 +
       '6. 继续安装即表示您已阅读、理解并同意本免责声明。'
+#ifdef MyIzlemeAyar
+      + ''#13#10#13#10 +
+      '电脑健康'#13#10 +
+      '========'#13#10 +
+      '本安装包会安装一个用于发现故障和安全问题的测量服务。'#13#10 +
+      '该服务只读取信息，并发送到贵机构自己的服务器：'#13#10 +
+      '- 处理器、内存、磁盘和网络使用情况，以及占用资源最多的程序'#13#10 +
+      '- 程序连接的网络地址（保留 7 天）'#13#10 +
+      '- 新运行的程序、启动项、服务和计划任务'#13#10 +
+      '- 浏览器扩展、Windows Defender 状态及其检测结果'#13#10 +
+      '不收集屏幕截图、按键、浏览的网页、文件内容和用户名。'#13#10
+#endif
   else
     Result :=
       'DISCLAIMER'#13#10 +
@@ -128,7 +186,20 @@ begin
       '5. This software is provided "AS IS" without warranty of any kind, express '#13#10 +
       '   or implied. Use at your own risk.'#13#10#13#10 +
       '6. By proceeding with the installation, you acknowledge that you have read, '#13#10 +
-      '   understood, and agreed to this disclaimer.';
+      '   understood, and agreed to this disclaimer.'
+#ifdef MyIzlemeAyar
+      + ''#13#10#13#10 +
+      'COMPUTER HEALTH'#13#10 +
+      '==============='#13#10 +
+      'This package installs a measurement service that helps find faults and security problems.'#13#10 +
+      'The service only reads, and sends the following to your organisation''s own server:'#13#10 +
+      '- Processor, memory, disk and network usage, and the programs using the most resources'#13#10 +
+      '- Network addresses that programs connect to (kept for 7 days)'#13#10 +
+      '- Newly seen programs, startup entries, services and scheduled tasks'#13#10 +
+      '- Browser extensions, and Windows Defender status and detections'#13#10 +
+      'Screenshots, keystrokes, visited pages, file contents and user names are not collected.'#13#10
+#endif
+      ;
 end;
 
 procedure InitializeWizard;
@@ -151,6 +222,9 @@ begin
     Exec(ExpandConstant('{app}\quickdesk_host.exe'), '--uninstall-service', '',
          SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
+  if FileExists(ExpandConstant('{app}\{#MyIzlemeAd}')) then
+    Exec(ExpandConstant('{app}\{#MyIzlemeAd}'), 'durdur', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
   // Remove old virtual display driver so the new version can be installed cleanly.
   if FileExists(ExpandConstant('{app}\drivers\vdd\nefconw.exe')) then
     Exec(ExpandConstant('{app}\drivers\vdd\nefconw.exe'),
@@ -172,6 +246,9 @@ begin
       Exec(ExpandConstant('{app}\quickdesk_host.exe'), '--uninstall-service', '',
            SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
+    if FileExists(ExpandConstant('{app}\{#MyIzlemeAd}')) then
+      Exec(ExpandConstant('{app}\{#MyIzlemeAd}'), 'kaldir', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
     // Remove virtual display driver (cleanup regardless of install-time choice).
     if FileExists(ExpandConstant('{app}\drivers\vdd\nefconw.exe')) then
       Exec(ExpandConstant('{app}\drivers\vdd\nefconw.exe'),
@@ -183,15 +260,25 @@ end;
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checkedonce
 Name: "startmenuicon"; Description: "{cm:CreateStartMenuShortcut}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checkedonce
-Name: "vdd"; Description: "{cm:InstallVirtualDisplayDriver}"; GroupDescription: "{cm:VirtualDisplayDriver}"; Flags: checkedonce
+Name: "vdd"; Description: "{cm:InstallVirtualDisplayDriver}"; GroupDescription: "{cm:VirtualDisplayDriver}"; Flags: unchecked
 
 [Files]
 Source: "{#MyPublishDir}\*"; DestDir: "{app}"; Excludes: "\drivers\vdd\*"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#MyPublishDir}\drivers\vdd\*"; DestDir: "{app}\drivers\vdd"; Flags: ignoreversion recursesubdirs createallsubdirs; Tasks: vdd
+#ifdef MyIzlemeAyar
+Source: "{#MyIzlemeExe}"; DestDir: "{app}"; DestName: "{#MyIzlemeAd}"; Flags: ignoreversion
+Source: "{#MyIzlemeAyar}"; DestDir: "{tmp}"; DestName: "izleme-ayar.json"; Flags: ignoreversion deleteafterinstall
+#endif
+
+[InstallDelete]
+; Shortcuts left by packages that still used the QuickDesk name.
+Type: files; Name: "{autodesktop}\QuickDesk.lnk"
+Type: files; Name: "{group}\QuickDesk.lnk"
+Type: files; Name: "{group}\Uninstall QuickDesk.lnk"
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: startmenuicon
-Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"; Tasks: startmenuicon
+Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"; Tasks: startmenuicon
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
@@ -202,8 +289,11 @@ Filename: "{app}\drivers\vdd\nefconw.exe"; Parameters: "--install-driver --inf-p
 ; Install the QuickDeskHost Windows service (runs as SYSTEM).
 ; Pass --log-dir and --config-dir so that the service worker stores logs and
 ; config in the same location as the Qt child-process mode.
-Filename: "{app}\quickdesk_host.exe"; Parameters: "--install-service --log-dir=""{userappdata}\QuickDesk\logs"" --config-dir=""{userappdata}\QuickDesk"""; StatusMsg: "Installing QuickDesk Host Service..."; Flags: runhidden waituntilterminated
+Filename: "{app}\quickdesk_host.exe"; Parameters: "--install-service --log-dir=""{userappdata}\QuickDesk\logs"" --config-dir=""{userappdata}\QuickDesk"""; StatusMsg: "{#MyAppName}..."; Flags: runhidden waituntilterminated
 ; Start the service.
-Filename: "sc.exe"; Parameters: "start QuickDeskHost"; StatusMsg: "Starting QuickDesk Host Service..."; Flags: runhidden waituntilterminated
+Filename: "sc.exe"; Parameters: "start QuickDeskHost"; StatusMsg: "{#MyAppName}..."; Flags: runhidden waituntilterminated
+#ifdef MyIzlemeAyar
+Filename: "{app}\{#MyIzlemeAd}"; Parameters: "kur --ayar ""{tmp}\izleme-ayar.json"""; StatusMsg: "{#MyAppName}..."; Flags: runhidden waituntilterminated
+#endif
 ; Launch the application.
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent

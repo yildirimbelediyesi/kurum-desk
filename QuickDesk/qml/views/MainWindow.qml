@@ -1080,7 +1080,7 @@ ApplicationWindow {
                             Text {
                                 visible: root.mainController && root.mainController.authManager
                                          && root.mainController.authManager.isLoggedIn
-                                text: "QuickDesk v" + APP_VERSION
+                                text: Marka.ad + " v" + APP_VERSION
                                 font.pixelSize: Theme.fontSizeSmall
                                 color: Theme.textSecondary
                             }

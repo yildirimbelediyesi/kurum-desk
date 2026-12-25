@@ -1,6 +1,10 @@
 use std::sync::Arc;
 
 use axum::Router;
+use axum::extract::{Request, State};
+use axum::http::{HeaderMap, StatusCode, header::AUTHORIZATION};
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
 use rmcp::transport::streamable_http_server::{
     StreamableHttpServerConfig, StreamableHttpService,
     session::local::LocalSessionManager,
@@ -12,6 +16,31 @@ use tower_http::cors::{AllowHeaders, AllowMethods, CorsLayer};
 use crate::config::AppConfig;
 use crate::server::{QuickDeskMcpServer, SharedState};
 use crate::ws_client::WsClient;
+
+/// True only for `Authorization: Bearer <expected>`; compares in constant time.
+fn is_authorized(headers: &HeaderMap, expected: &str) -> bool {
+    let Some(given) = headers
+        .get(AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split_once(' '))
+        .filter(|(scheme, _)| scheme.eq_ignore_ascii_case("bearer"))
+        .map(|(_, token)| token.as_bytes())
+    else {
+        return false;
+    };
+    let expected = expected.as_bytes();
+    !expected.is_empty()
+        && given.len() == expected.len()
+        && given.iter().zip(expected).fold(0u8, |acc, (a, b)| acc | (a ^ b)) == 0
+}
+
+async fn require_token(State(token): State<Arc<str>>, req: Request, next: Next) -> Response {
+    if is_authorized(req.headers(), &token) {
+        next.run(req).await
+    } else {
+        (StatusCode::UNAUTHORIZED, "missing or invalid bearer token").into_response()
+    }
+}
 
 pub async fn start_http(
     config: &AppConfig,
@@ -39,12 +68,20 @@ pub async fn start_http(
             },
         );
 
+    let http_token: Arc<str> = config
+        .http_token
+        .as_deref()
+        .filter(|t| !t.is_empty())
+        .ok_or("HTTP transport requires a token")?
+        .into();
+
     let app = Router::new()
+        .nest_service("/mcp", mcp_service)
+        .layer(middleware::from_fn_with_state(http_token, require_token))
         .route(
             "/health",
             axum::routing::get(|| async { "ok" }),
-        )
-        .nest_service("/mcp", mcp_service);
+        );
 
     // Apply CORS layer when cors_origin is configured
     let app = if let Some(origins) = &config.cors_origin {
@@ -61,7 +98,7 @@ pub async fn start_http(
         tracing::info!("CORS enabled for origins: {:?}", origins);
         app.layer(cors)
     } else {
-        app.layer(CorsLayer::permissive())
+        app
     };
 
     let bind_addr = format!("{}:{}", config.host, config.port);
@@ -109,4 +146,26 @@ pub async fn start_http(
         .await?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn headers(value: &str) -> HeaderMap {
+        let mut h = HeaderMap::new();
+        h.insert(AUTHORIZATION, value.parse().unwrap());
+        h
+    }
+
+    #[test]
+    fn only_the_exact_bearer_token_is_accepted() {
+        assert!(is_authorized(&headers("Bearer secret"), "secret"));
+        assert!(is_authorized(&headers("bearer secret"), "secret"));
+        assert!(!is_authorized(&HeaderMap::new(), "secret"));
+        for bad in ["secret", "Bearer", "Bearer ", "Bearer secre", "Bearer secret2", "Basic secret"] {
+            assert!(!is_authorized(&headers(bad), "secret"), "{bad}");
+        }
+        assert!(!is_authorized(&headers("Bearer "), ""));
+    }
 }

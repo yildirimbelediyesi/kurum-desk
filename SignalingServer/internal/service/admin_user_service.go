@@ -46,7 +46,7 @@ func (s *AdminUserService) ValidateCredentials(ctx context.Context, username, pa
 		return nil, errors.New("account is disabled")
 	}
 
-	if !checkPasswordHash(password, user.Password) {
+	if user.OIDCSubject != nil || !checkPasswordHash(password, user.Password) {
 		return nil, errors.New("invalid credentials")
 	}
 
@@ -70,6 +70,7 @@ var (
 	ErrLastSuperAdmin = errors.New("one active super administrator must remain")
 	ErrAdminConflict  = errors.New("username already exists")
 	ErrAdminInput     = errors.New("invalid administrator input")
+	ErrAdminManaged   = errors.New("account is managed by the identity provider")
 )
 
 // AdminAccounts is a transaction-scoped writer. The caller and the set of
@@ -80,13 +81,15 @@ type AdminAccounts struct {
 }
 
 func (s *AdminUserService) Manage(ctx context.Context, actor uint, change func(*AdminAccounts) error) error {
-	return s.repo.Manage(ctx, func(repo *repository.AdminUserRepository, enabled []uint) error {
+	return s.repo.Manage(ctx, func(repo *repository.AdminUserRepository, enabled, local []uint) error {
 		if actor == 0 || !slices.Contains(enabled, actor) {
 			return ErrAdminForbidden
 		}
 		accounts := &AdminAccounts{repo: repo}
-		if len(enabled) == 1 {
-			accounts.lastSuper = enabled[0]
+		// One local super administrator must survive, so the console stays
+		// reachable when Keycloak is down or its groups change.
+		if len(local) == 1 {
+			accounts.lastSuper = local[0]
 		}
 		return change(accounts)
 	})
@@ -162,6 +165,10 @@ func (s *AdminAccounts) UpdateAdminUser(ctx context.Context, id uint, req *model
 	user, err := s.repo.GetForUpdate(ctx, id)
 	if err != nil {
 		return nil, false, err
+	}
+	if user.OIDCSubject != nil && (req.Password != "" || (req.Role != "" && req.Role != user.Role) ||
+		(req.Username != "" && req.Username != user.Username)) {
+		return nil, false, ErrAdminManaged
 	}
 	previousRole := user.Role
 	if req.Role != "" {

@@ -89,7 +89,7 @@ func (h *DeviceHandler) toDeviceItem(d *models.Device, remark string, online, ac
 	}
 	return deviceItem{
 		DeviceID:   d.DeviceID,
-		DeviceName: d.DeviceName,
+		DeviceName: d.DisplayName(),
 		Remark:     remark,
 		Online:     online,
 		LoggedIn:   d.LoggedIn && online,

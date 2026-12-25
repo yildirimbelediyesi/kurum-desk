@@ -198,7 +198,8 @@ Item {
                             Text {
                                 id: riskText
                                 anchors.centerIn: parent
-                                text: root.riskLevel.toUpperCase()
+                                text: ({ low: qsTr("LOW"), medium: qsTr("MEDIUM"), high: qsTr("HIGH"),
+                                         critical: qsTr("CRITICAL") })[root.riskLevel] || root.riskLevel.toUpperCase()
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Theme.fontSizeSmall
                                 font.weight: Font.Bold

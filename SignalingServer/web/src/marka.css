@@ -1,0 +1,15 @@
+/* marka/uygula.py üretti; elle değiştirmeyin. */
+:root {
+  --ink: #172046;
+  --accent: #3b4cb8;
+  --accent-tint: #eff1f9;
+  --el-color-primary-dark-2: #2d3a8c;
+  --el-color-primary-light-3: #6e7bca;
+  --el-color-primary-light-5: #9ba4db;
+  --el-color-primary-light-8: #d8dbf1;
+  --el-color-primary-light-9: #eff1f9;
+  --nav-bg: #212c64;
+  --nav-hover: #374174;
+  --nav-selected: #3444a3;
+  --nav-mark: #ce8f60;
+}

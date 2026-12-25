@@ -6,6 +6,7 @@
 #include "infra/log/log.h"
 #include "core/localconfigcenter.h"
 
+#include <QDesktopServices>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QUrl>
@@ -20,6 +21,8 @@ namespace quickdesk {
 
 namespace {
 constexpr int kRequestTimeoutMs = 10000;
+// The server itself waits up to 10 s for Keycloak.
+constexpr int kSsoExchangeTimeoutMs = 20000;
 
 // Refresh the access token this many seconds before its nominal expiry
 // to avoid 401 races. 60s gives plenty of slack for slow networks.
@@ -45,7 +48,18 @@ AuthManager::AuthManager(ServerManager* serverManager, QObject* parent)
     });
     if (m_serverManager) {
         connect(m_serverManager, &ServerManager::serverUrlChanged, this, &AuthManager::invalidateScope);
+        // What the previous server allowed says nothing about the new one.
+        connect(m_serverManager, &ServerManager::serverUrlChanged, this, [this]() {
+            m_ssoFlow.cancel();
+            setSsoFeatures(false, {}, {}, {});
+            fetchFeatures();
+        });
     }
+    connect(&m_ssoFlow, &SsoLoginFlow::codeReceived, this, &AuthManager::finishSso);
+    connect(&m_ssoFlow, &SsoLoginFlow::failed, this, [this](const QString& code) {
+        LOG_WARN("[AuthManager] SSO login ended: {}", code.toStdString());
+        emit loginFailed(code, {});
+    });
     m_accessRefreshTimer.setSingleShot(true);
     connect(&m_accessRefreshTimer, &QTimer::timeout, this, [this]() {
         if (m_restoring) {
@@ -304,8 +318,11 @@ void AuthManager::fetchFeatures()
 
     infra::HttpRequest::instance().sendGetRequest(
         url, headers, kRequestTimeoutMs,
-        [this](int statusCode, const std::string& errorMsg, const std::string& data) {
-            QMetaObject::invokeMethod(this, [this, statusCode, errorMsg, data]() {
+        [this, url](int statusCode, const std::string& errorMsg, const std::string& data) {
+            QMetaObject::invokeMethod(this, [this, url, statusCode, errorMsg, data]() {
+                if (url != QUrl(httpBaseUrl() + "v1/features")) {
+                    return; // the server was changed meanwhile
+                }
                 if (statusCode != 200 || !errorMsg.empty()) {
                     LOG_WARN("[AuthManager] Failed to fetch features: {}", errorMsg);
                     return;
@@ -313,6 +330,10 @@ void AuthManager::fetchFeatures()
 
                 QJsonDocument doc = QJsonDocument::fromJson(QByteArray::fromStdString(data));
                 QJsonObject root = doc.object();
+                const QJsonObject sso = root["sso"].toObject();
+                setSsoFeatures(root["register_enabled"].toBool(false),
+                               QUrl(sso["authorization_endpoint"].toString()),
+                               sso["client_id"].toString(), sso["scope"].toString());
                 bool smsEnabled = root["sms_enabled"].toBool(false);
                 if (m_smsEnabled != smsEnabled) {
                     m_smsEnabled = smsEnabled;
@@ -558,6 +579,79 @@ void AuthManager::loginWithSms(const QString& phone, const QString& smsCode)
                 applyTokens(QByteArray::fromStdString(data));
                 LOG_INFO("[AuthManager] SMS login successful: {} (id={})",
                          m_username.toStdString(), m_userId);
+                emit loginStateChanged();
+                emit loginSuccess();
+            });
+        });
+}
+
+void AuthManager::setSsoFeatures(bool registerEnabled, const QUrl& endpoint,
+                                 const QString& clientId, const QString& scope)
+{
+    if (m_registerEnabled == registerEnabled && m_ssoEndpoint == endpoint
+        && m_ssoClientId == clientId && m_ssoScope == scope) {
+        return;
+    }
+    m_registerEnabled = registerEnabled;
+    m_ssoEndpoint = endpoint;
+    m_ssoClientId = clientId;
+    m_ssoScope = scope;
+    LOG_INFO("[AuthManager] Features: register_enabled={} sso={}", m_registerEnabled, ssoEnabled());
+    emit featuresChanged();
+}
+
+void AuthManager::loginWithSso()
+{
+    const QUrl url = m_ssoFlow.start(m_ssoEndpoint, m_ssoClientId, m_ssoScope);
+    if (url.isEmpty() || !QDesktopServices::openUrl(url)) {
+        m_ssoFlow.cancel();
+        LOG_WARN("[AuthManager] SSO login could not open the browser");
+        emit loginFailed(QStringLiteral("SSO_BROWSER"), {});
+        return;
+    }
+    LOG_INFO("[AuthManager] SSO login: waiting for the browser");
+}
+
+void AuthManager::cancelSso()
+{
+    m_ssoFlow.cancel();
+}
+
+void AuthManager::finishSso(const QString& code, const QString& verifier, const QString& redirectUri)
+{
+    QUrl url(httpBaseUrl() + "v1/auth/oidc/sessions");
+    auto headers = publicHeaders();
+    headers.append(qMakePair(QStringLiteral("Content-Type"),
+                              QStringLiteral("application/json")));
+
+    QJsonObject body;
+    body["code"]          = code;
+    body["code_verifier"] = verifier;
+    body["redirect_uri"]  = redirectUri;
+    QString bodyData = QString::fromUtf8(QJsonDocument(body).toJson(QJsonDocument::Compact));
+
+    invalidateScope();
+    infra::HttpRequest::instance().sendPostRequest(
+        url, headers, bodyData, kSsoExchangeTimeoutMs,
+        [this, epoch = m_scopeEpoch](int statusCode, const std::string& errorMsg, const std::string& data) {
+            QMetaObject::invokeMethod(this, [this, epoch, statusCode, errorMsg, data]() {
+                if (epoch != m_scopeEpoch) {
+                    return;
+                }
+                if (statusCode != 200 || !errorMsg.empty()) {
+                    auto [code, msg] = parseProblem(data, errorMsg);
+                    LOG_WARN("[AuthManager] SSO login failed: status={} code={}", statusCode, code.toStdString());
+                    // Shared code whose usual text talks about a password.
+                    if (code == QLatin1String("INVALID_CREDENTIALS")) {
+                        code = QStringLiteral("SSO_REJECTED");
+                    } else if (temporaryFailure(statusCode)) {
+                        code = QStringLiteral("SSO_UNAVAILABLE");
+                    }
+                    emit loginFailed(code, msg);
+                    return;
+                }
+                applyTokens(QByteArray::fromStdString(data));
+                LOG_INFO("[AuthManager] SSO login successful (id={})", m_userId);
                 emit loginStateChanged();
                 emit loginSuccess();
             });

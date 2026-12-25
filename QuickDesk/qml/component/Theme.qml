@@ -14,12 +14,14 @@ QtObject {
         NordDark,        // Nord 深色主题（青色）
         DraculaDark,     // Dracula 深色主题（紫色）
         MonokaiDark,     // Monokai 深色主题（绿色）
-        SolarizedLight   // Solarized 浅色主题（橙色）
+        SolarizedLight,  // Solarized 浅色主题（橙色）
+        KurumAcik,       // Brand colours, see marka/ (Settings: Light / Dark)
+        KurumKoyu
     }
     
     // ============ Current Theme ============
     
-    property int currentTheme: Theme.ThemeType.FluentDark
+    property int currentTheme: Marka.koyuTema ? Theme.ThemeType.KurumKoyu : Theme.ThemeType.KurumAcik
     
     // ============ Theme Configurations ============
     
@@ -276,7 +278,9 @@ QtObject {
             case Theme.ThemeType.DraculaDark: return draculaDark
             case Theme.ThemeType.MonokaiDark: return monokaiDark
             case Theme.ThemeType.SolarizedLight: return solarizedLight
-            default: return fluentDark
+            case Theme.ThemeType.KurumAcik: return Marka.acik
+            case Theme.ThemeType.KurumKoyu: return Marka.koyu
+            default: return Marka.acik
         }
     }
     

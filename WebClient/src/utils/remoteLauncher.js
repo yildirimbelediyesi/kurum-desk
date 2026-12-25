@@ -11,6 +11,7 @@
 //     (§2.6 "同样可验证"). sessionStorage is same-origin only and is
 //     cleared by remote-main.js after it reads the entry.
 
+import { VARSAYILAN_SUNUCU } from '../../js/marka.js'
 import { remoteScope } from '../../js/storage/remote-scope.js'
 
 const pendingWindows = new WeakMap()
@@ -34,7 +35,7 @@ export function openRemoteSession({ deviceId, signalToken, accessCode, accessSou
     separateWindow = true
   }
   const serverUrl = lan?.url || localStorage.getItem('quickdesk_signaling_url')
-    || 'wss://qdsignaling.quickcoder.cc'
+    || VARSAYILAN_SUNUCU
   const scope = lan ? null : remoteScope(serverUrl)
   if (!lan && !scope) return false
   const codec = localStorage.getItem('quickdesk_video_codec') || 'AV1'

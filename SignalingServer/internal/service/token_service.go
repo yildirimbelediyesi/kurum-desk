@@ -337,6 +337,23 @@ func (t *TokenService) RevokeAccessToken(ctx context.Context, scope TokenScope, 
 	return t.rdb.Del(ctx, t.accessKey(scope, token)).Err()
 }
 
+// PeekRefreshToken reports who a live refresh token belongs to without
+// consuming it. Unknown or spent tokens return ErrRefreshInvalid.
+func (t *TokenService) PeekRefreshToken(ctx context.Context, scope TokenScope, refresh string) (familyID string, subjectID uint, err error) {
+	raw, err := t.rdb.Get(ctx, t.refreshKey(scope, refresh)).Result()
+	if err == redis.Nil {
+		return "", 0, ErrRefreshInvalid
+	}
+	if err != nil {
+		return "", 0, err
+	}
+	var p refreshPayload
+	if json.Unmarshal([]byte(raw), &p) != nil || p.SubjectID == 0 || TokenScope(p.Scope) != scope {
+		return "", 0, ErrRefreshInvalid
+	}
+	return p.FamilyID, p.SubjectID, nil
+}
+
 // RotateRefreshToken consumes the old refresh, issues a new (access,
 // refresh) pair within the same family, and bumps the generation. If the
 // caller presents a refresh that's already been rotated (token reuse), we

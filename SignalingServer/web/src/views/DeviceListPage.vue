@@ -56,10 +56,10 @@
         <div ref="viewport" v-loading="loading" class="device-table">
           <el-table v-if="!compact" ref="table" :data="rows" :max-height="tableHeight" :default-sort="initialSort" row-key="device_id"
             @selection-change="onSelection" @sort-change="sortFromHeader" @row-click="rowClick" row-class-name="clickable-row">
-            <el-table-column type="selection" width="48" align="center" />
+            <el-table-column v-if="!technician" type="selection" width="48" align="center" />
             <el-table-column prop="device_id" :label="t('ops.deviceNameId')" min-width="190" sortable="custom">
               <template #default="{ row }">
-                <router-link :to="detail(row)" class="device-name" @click.stop>{{ row.device_name || t('ops.unnamed') }}</router-link>
+                <router-link :to="detail(row)" class="device-name" @click.stop>{{ deviceTitle(row, t('ops.unnamed')) }}</router-link>
                 <div class="device-id">{{ row.device_id }}</div>
               </template>
             </el-table-column>
@@ -88,9 +88,9 @@
           </el-table>
           <div v-else class="compact-devices">
             <div v-for="row in rows" :key="row.device_id" class="compact-row">
-              <el-checkbox :model-value="selected.includes(row.device_id)" :aria-label="row.device_id" @change="toggle(row.device_id)" />
+              <el-checkbox v-if="!technician" :model-value="selected.includes(row.device_id)" :aria-label="row.device_id" @change="toggle(row.device_id)" />
               <router-link :to="detail(row)">
-                <div class="compact-title"><strong>{{ row.device_name || t('ops.unnamed') }}</strong><span :class="['state-label',{online:row.online}]">{{ t(stateKey(row)) }}</span></div>
+                <div class="compact-title"><strong>{{ deviceTitle(row, t('ops.unnamed')) }}</strong><span :class="['state-label',{online:row.online}]">{{ t(stateKey(row)) }}</span></div>
                 <div>{{ row.device_id }} · {{ platform(row) }} · {{ row.app_version }}</div>
                 <span>{{ formatTime(row.last_seen_at,locale) }} · {{ row.online ? t('ops.heartbeatOk') : t(reasonKey(row.offline_reason)) }}</span>
               </router-link>
@@ -125,10 +125,12 @@ import { Refresh, Search, Download, Sort, ArrowRight } from '@element-plus/icons
 import { getDevices, batchDevices } from '../api/admin_device.js'
 import { getGroups } from '../api/device_groups.js'
 import { exportCSV } from '../utils/export.js'
-import { formatTime, reasonKey, stateKey } from '../utils/deviceStatus.js'
+import { deviceTitle, formatTime, reasonKey, stateKey } from '../utils/deviceStatus.js'
+import { isTechnician } from '../utils/access.js'
 import CursorPagination from '../components/CursorPagination.vue'
 
 const { t, locale } = useI18n()
+const technician = isTechnician()
 const route = useRoute()
 const router = useRouter()
 const cached = history.state?.deviceList

@@ -166,6 +166,9 @@ private:
     void applyFavoriteEvent(const QString& type, const QJsonObject& data);
     void refreshDeviceAccessCode(const QString& deviceId, qint64 eventRev);
     void resetAccessSync();
+    // Sends this computer's name so the console can show it. Sent once per
+    // device, server and run; a failed attempt is repeated on the next call.
+    void reportHostName();
     void sendAuthFrame();
     bool shouldApplyWireFrame(const QString& type, qint64 rev);
     void setDeviceRev(const QString& deviceId, qint64 rev);
@@ -199,6 +202,7 @@ private:
 
     access::AccessCodeSync m_accessSync;
     QTimer m_accessSyncRetry;
+    QString m_hostNameSentFor;
 };
 
 } // namespace quickdesk

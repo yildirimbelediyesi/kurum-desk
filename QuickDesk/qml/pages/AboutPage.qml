@@ -63,7 +63,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
 
                                 Text {
-                                    text: "QuickDesk"
+                                    text: Marka.ad
                                     font.pixelSize: Theme.fontSizeXLarge
                                     font.weight: Font.Bold
                                     color: Theme.text

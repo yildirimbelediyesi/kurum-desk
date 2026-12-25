@@ -11,6 +11,8 @@
  * 旧版 URL 里带 access_code 的做法已废弃（第 1.3 节缺陷 #1/#3）。
  */
 
+import { VARSAYILAN_SUNUCU } from '../marka.js';
+
 const AUTH_TIMEOUT_MS = 6000; // 稍大于服务端 5s，给 RTT 留余量
 
 export class WebSocketTransport {
@@ -24,7 +26,7 @@ export class WebSocketTransport {
      * @param {Function} options.onError     - (error)
      */
     constructor(options) {
-        this.signalingUrl = options.signalingUrl || 'wss://qdsignaling.quickcoder.cc';
+        this.signalingUrl = options.signalingUrl || VARSAYILAN_SUNUCU;
         this.onMessage = options.onMessage || (() => {});
         this.onOpen    = options.onOpen    || (() => {});
         this.onAuthOk  = options.onAuthOk  || (() => {});

@@ -140,6 +140,38 @@ func main() {
 	presenceService := service.NewPresenceService(redisClient, instanceID)
 	presenceService.Start(context.Background())
 	smsService := service.NewSmsService(redisClient, settingsService)
+	oidcConfig := service.OIDCConfig{
+		Issuer:        cfg.Auth.OIDCIssuer,
+		ClientID:      cfg.Auth.OIDCClientID,
+		RequiredGroup: cfg.Auth.OIDCRequiredGroup,
+	}
+	if err := oidcConfig.Validate(); err != nil {
+		log.Fatalf("Invalid sign-in settings: %v", err)
+	}
+	oidcService := service.NewOIDCService(oidcConfig, redisClient, nil)
+	panelOIDC := service.OIDCConfig{Scope: service.ScopeAdmin, ClientID: cfg.Auth.PanelClientID}
+	if panelOIDC.ClientID != "" {
+		if cfg.Auth.OIDCIssuer == "" {
+			log.Fatal("OIDC_PANEL_CLIENT_ID needs OIDC_ISSUER")
+		}
+		panelOIDC.Issuer = cfg.Auth.OIDCIssuer
+	}
+	// Most powerful first: the first matching group decides.
+	for _, r := range []service.OIDCRole{
+		{Group: cfg.Auth.PanelSuperGroup, Role: models.RoleSuperAdmin},
+		{Group: cfg.Auth.PanelAdminGroup, Role: models.RoleAdmin},
+		{Group: cfg.Auth.PanelTechGroup, Role: models.RoleTechnician},
+	} {
+		if r.Group != "" {
+			panelOIDC.Roles = append(panelOIDC.Roles, r)
+		}
+	}
+	if err := panelOIDC.Validate(); err != nil {
+		log.Fatalf("Invalid console sign-in settings: %v", err)
+	}
+	panelOIDCService := service.NewOIDCService(panelOIDC, redisClient, nil)
+	log.Printf("Sign-in: self_registration=%v keycloak=%v console_keycloak=%v",
+		cfg.Auth.AllowRegistration, oidcService.Enabled(), panelOIDCService.Enabled())
 	auditService := service.NewAuditService(db)
 	webhookService := service.NewWebhookService(db)
 	groupService := service.NewDeviceGroupService(groupRepo)
@@ -180,8 +212,8 @@ func main() {
 	// -------------------------------------------------------------------
 	// Handlers
 	// -------------------------------------------------------------------
-	publicHandler := handler.NewPublicHandler(db, redisClient, presetService, settingsService, smsService, Version)
-	authHandler := handler.NewAuthHandler(userService, tokenService, smsService, bus)
+	publicHandler := handler.NewPublicHandler(db, redisClient, presetService, settingsService, smsService, Version, oidcService, cfg.Auth.AllowRegistration)
+	authHandler := handler.NewAuthHandler(userService, tokenService, smsService, bus, oidcService, cfg.Auth.AllowRegistration)
 	meHandler := handler.NewMeHandler(userService, tokenService, smsService, bus)
 	deviceHandler := handler.NewDeviceHandler(deviceService, favoriteService, connectionService, presenceService, bus, db)
 	sessionRecordingHandler := handler.NewSessionRecordingHandler(sessionRecordingService, bus, handler.SessionRecordingStore{
@@ -195,7 +227,7 @@ func main() {
 	hostHandler.SetRealtime(realtimeHandler)
 	presenceWatcher.Start(context.Background())
 
-	adminAuthHandler := handler.NewAdminAuthHandler(adminUserService, tokenService, auditService)
+	adminAuthHandler := handler.NewAdminAuthHandler(adminUserService, tokenService, auditService, panelOIDCService)
 	adminTOTPHandler := handler.NewAdminTOTPHandler(adminUserService, db)
 	adminAdminsHandler := handler.NewAdminAdminsHandler(adminUserService, tokenService, auditService)
 	adminUsersHandler := handler.NewAdminUsersHandler(userService, tokenService, bus, auditService, presenceService, db)
@@ -216,6 +248,7 @@ func main() {
 	adminWebhooksHandler := handler.NewAdminWebhooksHandler(webhookService, auditService)
 	adminGroupsHandler := handler.NewAdminGroupsHandler(groupService, auditService)
 	adminStatsHandler := handler.NewAdminStatsHandler(deviceService, presenceService, metricsService, db)
+	adminMonitoringHandler := handler.NewAdminMonitoringHandler(cfg.Monitoring.URL, cfg.Monitoring.Key, auditService, db)
 
 	// -------------------------------------------------------------------
 	// Middleware
@@ -270,6 +303,8 @@ func main() {
 			auth.POST("/register", authHandler.Register)
 			auth.POST("/sessions", authHandler.CreateSession)
 			auth.POST("/sessions:sms", authHandler.CreateSessionSms)
+			// Not "/sessions:oidc": gin reads ":oidc" as a wildcard that clashes with ":sms" and panics at startup.
+			auth.POST("/oidc/sessions", authHandler.CreateSessionOIDC)
 			auth.POST("/tokens:refresh", authHandler.RefreshToken)
 			auth.POST("/password-resets", authHandler.RequestPasswordReset)
 			auth.POST("/password-resets:confirm", authHandler.ConfirmPasswordReset)
@@ -338,6 +373,7 @@ func main() {
 			dev.POST("/heartbeat", hostHandler.Heartbeat)
 			dev.POST("/signal-tokens", hostHandler.IssueHostSignalToken)
 			dev.PUT("/access-code", hostHandler.SetAccessCode)
+			dev.PUT("/host-name", hostHandler.SetHostName)
 			dev.GET("/access/settings", realtimeHandler.AccessSettings)
 			dev.GET("/access/trusted", realtimeHandler.TrustedDevices)
 			dev.DELETE("/access/trusted/:trust_id", realtimeHandler.TrustedDevices)
@@ -373,6 +409,8 @@ func main() {
 	{
 		adminAuthGroup.POST("/sessions", adminAuthHandler.CreateSession)
 		adminAuthGroup.POST("/sessions:totp", adminAuthHandler.CreateSessionFromTOTP)
+		adminAuthGroup.GET("/sso", adminAuthHandler.SSOConfig)
+		adminAuthGroup.POST("/oidc/sessions", adminAuthHandler.CreateSessionOIDC)
 		adminAuthGroup.POST("/tokens:refresh", adminAuthHandler.RefreshToken)
 		// Logout requires an admin token.
 		adminAuthGroup.DELETE("/sessions/current", adminAuth.Required(), adminAuthHandler.DeleteCurrentSession)
@@ -395,6 +433,7 @@ func main() {
 	adminGuarded := router.Group("/v1/admin")
 	adminGuarded.Use(adminAuth.Required())
 	adminGuarded.Use(middleware.IPWhitelistMiddleware(settingsService))
+	adminGuarded.Use(middleware.AdminRole(db))
 	{
 		// The signed-in console uses its admin session, not a device API key.
 		adminGuarded.GET("/branding", publicHandler.PublicSettings)
@@ -436,6 +475,11 @@ func main() {
 		adminGuarded.GET("/connections", adminStatsHandler.GetConnections)
 		adminGuarded.GET("/activity", adminStatsHandler.GetActivity)
 		adminGuarded.GET("/trends", adminStatsHandler.GetTrends)
+
+		// Computer health, read from the collector.
+		adminGuarded.GET("/monitoring/computers", adminMonitoringHandler.List)
+		adminGuarded.GET("/monitoring/computers/:id", adminMonitoringHandler.Get)
+		adminGuarded.GET("/monitoring/events", adminMonitoringHandler.Events)
 
 		// Audit logs.
 		adminGuarded.GET("/audit-logs", adminAuditHandler.List)

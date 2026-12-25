@@ -153,6 +153,20 @@ export async function loginWithTotp(preToken, totpCode) {
   return data
 }
 
+/** Finish a Keycloak sign-in with the reply collected by api/sso.js. */
+export async function loginWithSSO(reply) {
+  const res = await fetch('/v1/admin/auth/oidc/sessions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(reply),
+  })
+  if (!res.ok) throw problemToError(res, await readProblem(res))
+  const data = await res.json()
+  sessionEpoch++
+  saveSession(data)
+  return data
+}
+
 export async function logout() {
   const epoch = ++sessionEpoch
   // Best-effort remote revocation + local wipe.

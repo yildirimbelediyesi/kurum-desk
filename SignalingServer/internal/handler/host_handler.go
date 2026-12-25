@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode"
 
 	"quickdesk/signaling/internal/config"
 	"quickdesk/signaling/internal/middleware"
@@ -23,6 +24,7 @@ import (
 //	POST /v1/devices/:device_id/heartbeat         (device_secret)
 //	POST /v1/devices/:device_id/signal-tokens     (device_secret)
 //	PUT  /v1/devices/:device_id/access-code       (device_secret)
+//	PUT  /v1/devices/:device_id/host-name         (device_secret)
 //	GET  /v1/ice-config                           (X-API-Key OR device_secret)
 //	POST /v1/devices/:device_id/access-code:verify (X-API-Key OR Origin-allowed)
 //
@@ -192,6 +194,41 @@ func (h *HostHandler) IssueHostSignalToken(c *gin.Context) {
 // -----------------------------------------------------------------------
 // PUT /v1/devices/:device_id/access-code  (called by Qt, §2.23)
 // -----------------------------------------------------------------------
+
+// SetHostName handles PUT /v1/devices/:device_id/host-name. The name is shown
+// when nobody has given the device a name of its own.
+func (h *HostHandler) SetHostName(c *gin.Context) {
+	var req struct {
+		HostName string `json:"host_name" binding:"required,max=256"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		ProblemBadRequest(c, ProblemCodeInvalidRequest, "host_name is required")
+		return
+	}
+	name := cleanHostName(req.HostName)
+	if name == "" {
+		ProblemBadRequest(c, ProblemCodeInvalidRequest, "host_name is not usable")
+		return
+	}
+	if err := h.devices.SetHostName(c.Request.Context(), middleware.MustDeviceID(c), name); err != nil {
+		ProblemUnavailable(c, ProblemCodeServiceUnavailable)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"status": "ok"})
+}
+
+func cleanHostName(raw string) string {
+	name := []rune(strings.TrimSpace(strings.Map(func(r rune) rune {
+		if !unicode.IsPrint(r) {
+			return -1
+		}
+		return r
+	}, raw)))
+	if len(name) > 64 {
+		name = name[:64]
+	}
+	return string(name)
+}
 
 type setAccessCodeReq struct {
 	AccessCode string `json:"access_code" binding:"required"`

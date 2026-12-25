@@ -643,6 +643,58 @@
 <context>
     <name>LoginDialog</name>
     <message>
+        <source>Complete the sign-in on the page that opened in your browser.</source>
+        <translation>Complete the sign-in on the page that opened in your browser.</translation>
+    </message>
+    <message>
+        <source>Your browser will open. Enter your username and password there.</source>
+        <translation>Your browser will open. Enter your username and password there.</translation>
+    </message>
+    <message>
+        <source>Waiting for the browser...</source>
+        <translation>Waiting for the browser...</translation>
+    </message>
+    <message>
+        <source>Sign in with corporate account</source>
+        <translation>Sign in with corporate account</translation>
+    </message>
+    <message>
+        <source>Sign in with a local account</source>
+        <translation>Sign in with a local account</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Your account is not authorized for this application. Ask IT to add you to the technical service group.</source>
+        <translation>Your account is not authorized for this application. Ask IT to add you to the technical service group.</translation>
+    </message>
+    <message>
+        <source>Sign-in was not accepted. Please try again.</source>
+        <translation>Sign-in was not accepted. Please try again.</translation>
+    </message>
+    <message>
+        <source>Sign-in was cancelled.</source>
+        <translation>Sign-in was cancelled.</translation>
+    </message>
+    <message>
+        <source>Sign-in timed out. Please try again.</source>
+        <translation>Sign-in timed out. Please try again.</translation>
+    </message>
+    <message>
+        <source>The browser could not be opened.</source>
+        <translation>The browser could not be opened.</translation>
+    </message>
+    <message>
+        <source>The sign-in service cannot be reached right now. Please try again shortly.</source>
+        <translation>The sign-in service cannot be reached right now. Please try again shortly.</translation>
+    </message>
+    <message>
+        <source>Registration is closed. Ask IT for an account.</source>
+        <translation>Registration is closed. Ask IT for an account.</translation>
+    </message>
+    <message>
         <location filename="../../qml/quickdeskcomponent/LoginDialog.qml" line="73"/>
         <source>Registration successful! Please login.</source>
         <translation>Registration successful! Please login.</translation>
@@ -865,7 +917,7 @@
     <message>
         <location filename="../../qml/views/MainWindow.qml" line="21"/>
         <source>QuickDesk</source>
-        <translation>QuickDesk</translation>
+        <translation>{uygulama}</translation>
     </message>
     <message>
         <location filename="../../qml/views/MainWindow.qml" line="49"/>
@@ -922,7 +974,7 @@
     <message>
         <location filename="../../qml/views/MainWindow.qml" line="91"/>
         <source>Host version mismatch — please upgrade QuickDesk.</source>
-        <translation>Host version mismatch — please upgrade QuickDesk.</translation>
+        <translation>Host version mismatch — please upgrade {uygulama}.</translation>
     </message>
     <message>
         <location filename="../../qml/views/MainWindow.qml" line="247"/>
@@ -1103,7 +1155,7 @@
     <message>
         <location filename="../../qml/pages/McpConfigPopup.qml" line="102"/>
         <source>HTTP/SSE mode: QuickDesk runs the MCP server. AI clients connect via network.</source>
-        <translation>HTTP/SSE mode: QuickDesk runs the MCP server. AI clients connect via network.</translation>
+        <translation>HTTP/SSE mode: {uygulama} runs the MCP server. AI clients connect via network.</translation>
     </message>
     <message>
         <location filename="../../qml/pages/McpConfigPopup.qml" line="103"/>
@@ -1670,7 +1722,7 @@ Frame rate: %3 fps</translation>
     <message>
         <location filename="../../qml/views/RemoteWindow.qml" line="17"/>
         <source>QuickDesk - Remote Desktop</source>
-        <translation>QuickDesk - Remote Desktop</translation>
+        <translation>{uygulama} - Remote Desktop</translation>
     </message>
     <message>
         <location filename="../../qml/views/RemoteWindow.qml" line="741"/>
@@ -1799,7 +1851,7 @@ Frame rate: %3 fps</translation>
     </message>
     <message>
         <source>%1 · QuickDesk</source>
-        <translation>%1 · QuickDesk</translation>
+        <translation>%1 · {uygulama}</translation>
     </message>
     <message>
         <source>Closing the control window may interrupt file transfers. Continue?</source>
@@ -2600,12 +2652,12 @@ Access Code: %2</translation>
     <message>
         <location filename="../../src/component/SystemTrayManager.cpp" line="66"/>
         <source>QuickDesk</source>
-        <translation>QuickDesk</translation>
+        <translation>{uygulama}</translation>
     </message>
     <message>
         <location filename="../../src/component/SystemTrayManager.cpp" line="67"/>
         <source>QuickDesk is still running in the background.</source>
-        <translation>QuickDesk is still running in the background.</translation>
+        <translation>{uygulama} is still running in the background.</translation>
     </message>
 </context>
 <context>
@@ -3168,7 +3220,7 @@ Access Code: %2</translation>
     </message>
     <message>
         <source>Screen Wall · QuickDesk</source>
-        <translation>Screen Wall · QuickDesk</translation>
+        <translation>Screen Wall · {uygulama}</translation>
     </message>
     <message>
         <source>Search by name or device ID</source>
@@ -4148,7 +4200,7 @@ Access Code: %2</translation>
     </message>
     <message>
         <source>Restart QuickDesk to switch connection modes.</source>
-        <translation>Restart QuickDesk to switch connection modes.</translation>
+        <translation>Restart {uygulama} to switch connection modes.</translation>
     </message>
     <message>
         <source>LAN settings updated.</source>
@@ -4219,7 +4271,7 @@ Access Code: %2</translation>
     <name>IncomingAccessWindow</name>
     <message>
         <source>QuickDesk · Access request</source>
-        <translation>QuickDesk · Access request</translation>
+        <translation>{uygulama} · Access request</translation>
     </message>
     <message>
         <source>Request to transfer files</source>
@@ -4536,11 +4588,11 @@ Access Code: %2</translation>
     <name>LanApprovalWindow</name>
     <message>
         <source>QuickDesk · LAN access request</source>
-        <translation>QuickDesk · LAN access request</translation>
+        <translation>{uygulama} · LAN access request</translation>
     </message>
     <message>
         <source>QuickDesk · Verify the remote device</source>
-        <translation>QuickDesk · Verify the remote device</translation>
+        <translation>{uygulama} · Verify the remote device</translation>
     </message>
     <message>
         <source>Remote control</source>
@@ -4656,6 +4708,37 @@ Access Code: %2</translation>
     <message>
         <source>Close</source>
         <translation>Close</translation>
+    </message>
+</context>
+<context>
+    <name>quickdesk::SsoLoginFlow</name>
+    <message>
+        <source>Page not found</source>
+        <translation>Page not found</translation>
+    </message>
+    <message>
+        <source>This sign-in link is not valid</source>
+        <translation>This sign-in link is not valid</translation>
+    </message>
+    <message>
+        <source>Start again from the application.</source>
+        <translation>Start again from the application.</translation>
+    </message>
+    <message>
+        <source>Sign-in was not completed</source>
+        <translation>Sign-in was not completed</translation>
+    </message>
+    <message>
+        <source>You can close this page and try again from the application.</source>
+        <translation>You can close this page and try again from the application.</translation>
+    </message>
+    <message>
+        <source>You can return to the application</source>
+        <translation>You can return to the application</translation>
+    </message>
+    <message>
+        <source>Your account is being checked. You can close this page.</source>
+        <translation>Your account is being checked. You can close this page.</translation>
     </message>
 </context>
 </TS>

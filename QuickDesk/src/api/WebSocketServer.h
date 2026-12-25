@@ -26,8 +26,9 @@ public:
                                 QObject* parent = nullptr);
     ~WebSocketApiServer() override;
 
+    // Requires setAuthToken() first; refuses to listen without a token.
     bool start(quint16 port = 9600,
-               const QHostAddress& address = QHostAddress::AnyIPv4);
+               const QHostAddress& address = QHostAddress::LocalHost);
     void stop();
     bool isListening() const;
     quint16 port() const;

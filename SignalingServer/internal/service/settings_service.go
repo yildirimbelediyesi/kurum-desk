@@ -41,7 +41,7 @@ func (s *SettingsService) Reload() {
 		if err == gorm.ErrRecordNotFound {
 			settings = models.Settings{
 				SiteEnabled:       true,
-				SiteName:          "QuickDesk",
+				SiteName:          MarkaAdi,
 				TurnCredentialTTL: 86400,
 			}
 		} else {
@@ -63,7 +63,7 @@ func (s *SettingsService) Get() models.Settings {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	if s.cache == nil {
-		return models.Settings{SiteEnabled: true, SiteName: "QuickDesk", TurnCredentialTTL: 86400}
+		return models.Settings{SiteEnabled: true, SiteName: MarkaAdi, TurnCredentialTTL: 86400}
 	}
 	return *s.cache
 }
@@ -148,7 +148,7 @@ func (seed EnvSeed) defaults() models.Settings {
 		ttl = 86400
 	}
 	return models.Settings{
-		SiteEnabled: true, SiteName: "QuickDesk",
+		SiteEnabled: true, SiteName: MarkaAdi,
 		TurnURLs: seed.TurnURLs, TurnAuthSecret: seed.TurnAuthSecret, TurnCredentialTTL: ttl,
 		StunURLs: seed.StunURLs, APIKey: seed.APIKey, AllowedOrigins: seed.AllowedOrigins,
 		SmsAccessKeyID: seed.SmsKeyID, SmsAccessKeySecret: seed.SmsKeySecret,

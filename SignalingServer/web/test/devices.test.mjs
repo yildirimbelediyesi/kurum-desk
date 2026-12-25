@@ -28,7 +28,7 @@ test('devices sort, filter, page, return to the list and remove from a specific 
     await button('返回').click()
     await page.getByText('第 3 页',{exact:false}).first().waitFor()
     await page.locator('th').filter({hasText:'状态'}).click()
-    await page.waitForFunction(()=>document.querySelector('.device-table .state-label')?.textContent==='离线')
+    await page.waitForFunction(()=>[...document.querySelectorAll('.device-table .state-label')].filter(e=>e.textContent==='离线').length===18)
     const sorted=await state.allTextContents()
     assert.equal(sorted.filter(s=>s==='离线').length,18)
     assert.deepEqual(sorted.slice(18),['在线','在线'])

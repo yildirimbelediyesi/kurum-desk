@@ -4,7 +4,7 @@
       <div class="card-header">
         <strong>{{ t('ops.activityTrend') }} <small class="dim">UTC</small></strong>
         <el-radio-group v-model="range" size="small" :aria-label="t('ops.activityTrend')" @change="reload">
-          <el-radio-button v-for="span in ['24h','7d','30d']" :key="span" :value="span">{{ span }}</el-radio-button>
+          <el-radio-button v-for="span in ['24h','7d','30d']" :key="span" :value="span">{{ span==='24h' ? t('ops.hours',{n:24}) : t('ops.days',{n:parseInt(span)}) }}</el-radio-button>
         </el-radio-group>
       </div>
     </template>
@@ -15,6 +15,7 @@
 
 <script setup>
 import { nextTick, ref, onMounted, onUnmounted, watch } from 'vue'
+import { GRAFIK_RENKLERI } from '../marka.js'
 import {useI18n} from 'vue-i18n'
 import {init, use} from 'echarts/core'
 import { LineChart } from 'echarts/charts'
@@ -37,7 +38,7 @@ function draw() {
   chart.setOption({
     animationDuration:250,
     textStyle:{fontFamily:'Segoe UI, Microsoft YaHei UI, sans-serif'},
-    color:['#2a69de','#119376','#9266cf'],
+    color:GRAFIK_RENKLERI,
     tooltip:{trigger:'axis',renderMode:'richText',confine:true,
       formatter:items=>[times[items[0]?.dataIndex]?.slice(0,hourly?16:10).replace('T',' ')+' UTC',
         ...items.map(item=>item.seriesName+'  '+item.value)].join('\n')},

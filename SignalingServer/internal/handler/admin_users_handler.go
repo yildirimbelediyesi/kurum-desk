@@ -185,7 +185,7 @@ func (h *AdminUsersHandler) GetDetails(c *gin.Context) {
 		}
 		if d := devicesByID[ud.DeviceID]; d != nil {
 			row["device_uuid"] = d.DeviceUUID
-			row["device_name"] = d.DeviceName
+			row["device_name"] = d.DisplayName()
 			row["os"] = d.OS
 			row["os_version"] = d.OSVersion
 			row["app_version"] = d.AppVersion

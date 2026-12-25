@@ -38,13 +38,13 @@ QuickDesk GUI (Qt 6)
 Remote Desktop (Chromium Remoting / WebRTC)
 ```
 
-QuickDesk launches `quickdesk-mcp` as a managed HTTP server bound to `0.0.0.0`. Local AI clients connect via `http://127.0.0.1:18080/mcp`; remote clients should replace `127.0.0.1` with the QuickDesk machine's reachable IP address. This mode supports multiple simultaneous AI clients and network-accessible endpoints.
+QuickDesk launches `quickdesk-mcp` as a managed HTTP server bound to `127.0.0.1`; it is not reachable from other machines. AI clients on this computer connect via `http://127.0.0.1:18080/mcp` and must send the bearer token that QuickDesk generates. Use the auto-configure or copy buttons in the MCP settings: they include it. This mode supports multiple simultaneous AI clients.
 
 ## Quick Start
 
 ### 1. Start QuickDesk
 
-Launch QuickDesk normally. The WebSocket API server listens on all IPv4 interfaces and is locally reachable at `ws://127.0.0.1:9600`.
+Launch QuickDesk normally. The WebSocket API server listens only on `ws://127.0.0.1:9600` and requires a token that changes on every launch. `quickdesk-mcp` reads it from the file named by `QUICKDESK_TOKEN_FILE`; the generated stdio configuration already sets that variable.
 
 ### 2. Configure Your AI Client
 
@@ -111,7 +111,8 @@ In QuickDesk, open MCP settings → switch to **HTTP/SSE** mode → toggle the M
   "mcpServers": {
     "quickdesk": {
       "type": "sse",
-      "url": "http://127.0.0.1:18080/mcp"
+      "url": "http://127.0.0.1:18080/mcp",
+      "headers": { "Authorization": "Bearer YOUR_TOKEN" }
     }
   }
 }
@@ -124,7 +125,8 @@ In QuickDesk, open MCP settings → switch to **HTTP/SSE** mode → toggle the M
   "mcpServers": {
     "quickdesk": {
       "type": "sse",
-      "url": "http://127.0.0.1:18080/mcp"
+      "url": "http://127.0.0.1:18080/mcp",
+      "headers": { "Authorization": "Bearer YOUR_TOKEN" }
     }
   }
 }
@@ -137,7 +139,8 @@ In QuickDesk, open MCP settings → switch to **HTTP/SSE** mode → toggle the M
   "servers": {
     "quickdesk": {
       "type": "http",
-      "url": "http://127.0.0.1:18080/mcp"
+      "url": "http://127.0.0.1:18080/mcp",
+      "headers": { "Authorization": "Bearer YOUR_TOKEN" }
     }
   }
 }
@@ -158,6 +161,8 @@ quickdesk-mcp [--ws-url ws://127.0.0.1:9600] [--token YOUR_TOKEN]
 | Argument | Default | Env Variable | Description |
 |----------|---------|--------------|-------------|
 | `--ws-url` | `ws://127.0.0.1:9600` | `QUICKDESK_WS_URL` | QuickDesk WebSocket API URL |
+| `--token-file` | (none) | `QUICKDESK_TOKEN_FILE` | File holding the full-control token, re-read on every reconnect |
+| `--http-token` | (none) | `QUICKDESK_HTTP_TOKEN` | Bearer token HTTP clients must send (required in HTTP mode) |
 | `--token` | (none) | `QUICKDESK_TOKEN` | Full-control auth token |
 | `--readonly-token` | (none) | `QUICKDESK_READONLY_TOKEN` | Read-only auth token |
 | `--allowed-devices` | (none) | `QUICKDESK_ALLOWED_DEVICES` | Comma-separated device ID whitelist |
@@ -880,7 +885,7 @@ Make sure QuickDesk is running. The WebSocket API server must be active at `ws:/
 1. Check that QuickDesk has the MCP HTTP Service toggled **ON** (in HTTP/SSE mode)
 2. Verify the URL matches the endpoint shown in QuickDesk MCP settings (default local URL: `http://127.0.0.1:18080/mcp`)
 3. Ensure no firewall is blocking the HTTP port
-4. For remote access, the `--host` must be `0.0.0.0` (not `127.0.0.1`)
+4. HTTP 401 means the bearer token is missing or wrong; regenerate the client configuration from the MCP settings
 
 ### Screenshot returns empty
 

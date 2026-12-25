@@ -1,3 +1,5 @@
+import { VARSAYILAN_SUNUCU } from '../../js/marka.js'
+
 export const zh = {
   access: {
     target:'设备 ID 或内网 IP', targetHint:'请输入 9 位设备 ID 或内网 IPv4 地址', required:'请补全连接信息。',
@@ -206,7 +208,7 @@ export const zh = {
     network: '网络设置',
     signalingServer: '信令服务器',
     signalingServerDesc: '设置默认的信令服务器地址，用于 WebRTC 连接协商。',
-    signalingServerPlaceholder: 'wss://qdsignaling.quickcoder.cc',
+    signalingServerPlaceholder: VARSAYILAN_SUNUCU,
     signalingServerSaved: '信令服务器地址已保存',
     signalingServerMustUseWss: '信令服务器必须使用 wss://',
     transport: '连接方式',

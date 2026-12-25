@@ -33,6 +33,7 @@ set(MANAGER_SOURCES
     src/manager/PresetManager.cpp
     src/manager/SkillHostManager.cpp
     src/manager/AuthManager.cpp
+    src/manager/SsoLoginFlow.cpp
     src/manager/CloudDeviceManager.cpp
 )
 
@@ -51,6 +52,7 @@ set(MANAGER_HEADERS
     src/manager/PresetManager.h
     src/manager/SkillHostManager.h
     src/manager/AuthManager.h
+    src/manager/SsoLoginFlow.h
     src/manager/CloudDeviceManager.h
 )
 
@@ -129,6 +131,7 @@ source_group(viewmodel FILES ${VIEWMODEL_SOURCES})
 
 set(LANGUAGE_SOURCES
     src/language/languagemanage.h
+    src/language/markatranslator.h
     src/language/languagemanage.cpp
 )
 source_group(language FILES ${LANGUAGE_SOURCES})
@@ -222,6 +225,7 @@ qt_add_qml_module(QuickDesk
         qml/pages/AboutPage.qml
         qml/pages/DeviceListPage.qml
         qml/pages/McpConfigPopup.qml
+        qml/component/Marka.qml
         qml/component/Theme.qml
         qml/component/FluentIconGlyph.qml
         qml/component/QDButton.qml

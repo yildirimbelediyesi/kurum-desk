@@ -153,6 +153,11 @@ func (s *UserService) LoginByIdentifier(ctx context.Context, identifier, passwor
 	if !u.Status {
 		return nil, ErrAccountDisabled
 	}
+	// KURUM: a Keycloak account must not gain a second, local way in, even if
+	// someone sets a password on it later.
+	if u.OIDCSubject != nil {
+		return nil, ErrBadCredentials
+	}
 	if bcrypt.CompareHashAndPassword([]byte(u.Password), []byte(password)) != nil {
 		return nil, ErrBadCredentials
 	}
@@ -163,7 +168,7 @@ func (s *UserService) LoginByIdentifier(ctx context.Context, identifier, passwor
 // the code and now just needs the user row (if any).
 func (s *UserService) LoginByPhone(ctx context.Context, phone string) (*models.User, error) {
 	var u models.User
-	err := s.db.WithContext(ctx).Where("phone = ?", phone).First(&u).Error
+	err := s.db.WithContext(ctx).Where("phone = ? AND oidc_subject IS NULL", phone).First(&u).Error
 	if err != nil {
 		return nil, ErrUserNotFound
 	}

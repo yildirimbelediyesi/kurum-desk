@@ -104,7 +104,7 @@ func newAccountFixture(t *testing.T) *accountFixture {
 	f.server.POST("/setup", factor.Setup)
 	f.server.POST("/verify", factor.Verify)
 	f.server.DELETE("/factor", factor.Delete)
-	login := NewAdminAuthHandler(userService, f.tokens, service.NewAuditService(db))
+	login := NewAdminAuthHandler(userService, f.tokens, service.NewAuditService(db), nil)
 	f.server.POST("/login", login.CreateSession)
 	f.server.POST("/complete", login.CreateSessionFromTOTP)
 	return f

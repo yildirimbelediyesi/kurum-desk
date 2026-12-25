@@ -1,5 +1,7 @@
 #include "SystemTrayManager.h"
 
+#include "core/marka.h"
+
 #include <QApplication>
 #include <QTimer>
 
@@ -30,8 +32,8 @@ SystemTrayManager& SystemTrayManager::instance()
 void SystemTrayManager::initTrayIcon()
 {
     m_trayIcon = new QSystemTrayIcon(this);
-    m_trayIcon->setIcon(QIcon(":/image/tray/logo.png"));
-    m_trayIcon->setToolTip("QuickDesk");
+    m_trayIcon->setIcon(QIcon(":/QuickDesk.ico"));
+    m_trayIcon->setToolTip(QString::fromUtf8(core::kMarkaAd));
 
     m_menu = new QMenu();
     m_showAction = new QAction(tr("Show"), this);

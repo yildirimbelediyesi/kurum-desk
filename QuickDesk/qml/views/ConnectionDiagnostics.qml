@@ -129,7 +129,7 @@ QtObject {
     function report(id) {
         var row = records[id]
         if (!row) return ""
-        var lines = ["QuickDesk · " + summary(id)]
+        var lines = [Marka.ad + " · " + summary(id)]
         if (Object.keys(row.marks).length) lines.push(qsTr("Elapsed since connection started"))
         for (var phase of Object.keys(row.marks))
             lines.push(phaseName(phase) + "   " + row.marks[phase] + " ms")

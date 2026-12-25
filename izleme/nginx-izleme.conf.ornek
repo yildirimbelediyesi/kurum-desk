@@ -1,0 +1,13 @@
+# nginx'te Desk sunucusunun (desk.example.com) server bloğuna eklenir.
+# 127.0.0.1 yerine IZLEME_DINLE adresi yazılır.
+# Yalnızca bu iki yol açılır. Panelin okuma uçları (/v1/panel/) dışarı verilmez.
+location = /izleme/v1/kayit {
+    proxy_pass http://127.0.0.1:8130/v1/kayit;
+    proxy_set_header X-Real-IP $remote_addr;
+}
+location = /izleme/v1/veri {
+    proxy_pass http://127.0.0.1:8130/v1/veri;
+    proxy_set_header X-Real-IP $remote_addr;
+    client_max_body_size 4m;
+    proxy_read_timeout 60s;
+}

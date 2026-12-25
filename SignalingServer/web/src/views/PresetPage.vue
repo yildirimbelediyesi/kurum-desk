@@ -14,6 +14,7 @@
         <template #header>
           <h3><el-icon><Bell /></el-icon>{{ t('ops.clientContent') }}</h3>
           <el-radio-group v-model="language" :aria-label="t('ops.contentLanguage')" @change="issue=[]">
+            <el-radio-button value="tr_TR">Türkçe</el-radio-button>
             <el-radio-button value="zh_CN">简体中文</el-radio-button>
             <el-radio-button value="en_US">English</el-radio-button>
           </el-radio-group>
@@ -29,7 +30,7 @@
         </ConfigField>
         <ConfigField name="links" :label="t('preset.navLinks')" :hint="t('ops.linksHint')" :error="invalid('links')">
           <LinkEditor :key="language" v-model="form.links[language]"/>
-          <p class="page-caption" v-if="!form.links[language].length && language==='zh_CN' && form.links.en_US.length">{{ t('ops.linkFallback') }}</p>
+          <p class="page-caption" v-if="!form.links[language].length && language!=='en_US' && form.links.en_US.length">{{ t('ops.linkFallback') }}</p>
         </ConfigField>
       </el-card>
     </template>
@@ -50,7 +51,7 @@ import { decodePreset, encodePreset, validatePreset } from '../utils/configurati
 const {t,locale}=useI18n()
 const state=reactive(useConfig({read:getPreset,decode:decodePreset,write:updatePreset}))
 const form=computed(()=>state.form)
-const language=ref(locale.value==='en-US'?'en_US':'zh_CN')
+const language=ref(locale.value.replace('-','_'))
 const issue=ref([])
 const preview=computed(()=>{
   const notices=form.value?.notice

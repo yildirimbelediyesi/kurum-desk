@@ -64,7 +64,31 @@ type Config struct {
 	Security  SecurityConfig
 	Recording RecordingConfig
 	Sms       SmsConfig
+	Auth      AuthConfig
 	Runtime   RuntimeConfig
+
+	Monitoring MonitoringConfig
+}
+
+// MonitoringConfig points at the computer health collector (KURUM); either
+// value empty turns the console page off.
+type MonitoringConfig struct {
+	URL string
+	Key string
+}
+
+// AuthConfig controls who may obtain an end-user account (KURUM).
+type AuthConfig struct {
+	AllowRegistration bool   // public self-registration; closed by default
+	OIDCIssuer        string // empty disables Keycloak sign-in
+	OIDCClientID      string
+	OIDCRequiredGroup string
+
+	// Admin console sign-in; empty client ID disables it.
+	PanelClientID   string
+	PanelSuperGroup string
+	PanelAdminGroup string
+	PanelTechGroup  string
 }
 
 type RuntimeConfig struct {
@@ -138,6 +162,18 @@ func Load() *Config {
 	viper.SetDefault("API_KEY", "")
 	viper.SetDefault("ALLOWED_ORIGINS", "")
 
+	viper.SetDefault("ALLOW_REGISTRATION", false)
+	viper.SetDefault("OIDC_ISSUER", "")
+	viper.SetDefault("OIDC_CLIENT_ID", "")
+	viper.SetDefault("OIDC_REQUIRED_GROUP", "")
+	viper.SetDefault("OIDC_PANEL_CLIENT_ID", "")
+	viper.SetDefault("OIDC_PANEL_SUPER_GROUP", "")
+	viper.SetDefault("OIDC_PANEL_ADMIN_GROUP", "")
+	viper.SetDefault("OIDC_PANEL_TECH_GROUP", "")
+
+	viper.SetDefault("MONITORING_URL", "")
+	viper.SetDefault("MONITORING_KEY", "")
+
 	viper.SetDefault("RECORDING_DIR", "data/recordings")
 	viper.SetDefault("RECORDING_MAX_UPLOAD_MB", 2048)
 	viper.SetDefault("RECORDING_URL_SECRET", "")
@@ -206,6 +242,20 @@ func Load() *Config {
 	cfg.Security = SecurityConfig{
 		APIKey:         viper.GetString("API_KEY"),
 		AllowedOrigins: allowedOrigins,
+	}
+	cfg.Monitoring = MonitoringConfig{
+		URL: strings.TrimSpace(viper.GetString("MONITORING_URL")),
+		Key: strings.TrimSpace(viper.GetString("MONITORING_KEY")),
+	}
+	cfg.Auth = AuthConfig{
+		AllowRegistration: viper.GetBool("ALLOW_REGISTRATION"),
+		OIDCIssuer:        strings.TrimSpace(viper.GetString("OIDC_ISSUER")),
+		OIDCClientID:      strings.TrimSpace(viper.GetString("OIDC_CLIENT_ID")),
+		OIDCRequiredGroup: strings.TrimSpace(viper.GetString("OIDC_REQUIRED_GROUP")),
+		PanelClientID:     strings.TrimSpace(viper.GetString("OIDC_PANEL_CLIENT_ID")),
+		PanelSuperGroup:   strings.TrimSpace(viper.GetString("OIDC_PANEL_SUPER_GROUP")),
+		PanelAdminGroup:   strings.TrimSpace(viper.GetString("OIDC_PANEL_ADMIN_GROUP")),
+		PanelTechGroup:    strings.TrimSpace(viper.GetString("OIDC_PANEL_TECH_GROUP")),
 	}
 	// Playback tickets reuse the API key when no dedicated secret is set, so a
 	// self-hosted deployment that already gates its API gets working playback

@@ -7,7 +7,10 @@
 #include <QDateTime>
 #include <QSharedPointer>
 #include <QTimer>
+#include <QUrl>
 #include <functional>
+
+#include "SsoLoginFlow.h"
 
 namespace quickdesk {
 
@@ -40,6 +43,9 @@ class AuthManager : public QObject {
     Q_PROPERTY(uint userId READ userId NOTIFY loginStateChanged)
     Q_PROPERTY(QString token READ token NOTIFY loginStateChanged)
     Q_PROPERTY(bool smsEnabled READ smsEnabled NOTIFY smsEnabledChanged)
+    // KURUM: Keycloak sign-in and whether the server lets people register.
+    Q_PROPERTY(bool ssoEnabled READ ssoEnabled NOTIFY featuresChanged)
+    Q_PROPERTY(bool registerEnabled READ registerEnabled NOTIFY featuresChanged)
 
 public:
     explicit AuthManager(ServerManager* serverManager, QObject* parent = nullptr);
@@ -59,6 +65,9 @@ public:
 
     Q_INVOKABLE void login(const QString& identifier, const QString& password);
     Q_INVOKABLE void loginWithSms(const QString& phone, const QString& smsCode);
+    // Opens the browser; ends in loginSuccess or loginFailed unless cancelled.
+    Q_INVOKABLE void loginWithSso();
+    Q_INVOKABLE void cancelSso();
     Q_INVOKABLE void sendSmsCode(const QString& phone, const QString& scene);
     Q_INVOKABLE void registerUser(const QString& username, const QString& password,
                                    const QString& phone, const QString& email,
@@ -78,6 +87,8 @@ public:
     uint userId() const;
     QString token() const;
     bool smsEnabled() const;
+    bool ssoEnabled() const { return SsoLoginFlow::isAcceptableEndpoint(m_ssoEndpoint); }
+    bool registerEnabled() const { return m_registerEnabled; }
 
     // ----- shared HTTP helper for user-scoped calls -----
 
@@ -106,6 +117,7 @@ public:
 signals:
     void loginStateChanged();
     void smsEnabledChanged();
+    void featuresChanged();
     void loginSuccess();
     void loginFailed(const QString& errorCode, const QString& errorMsg);
     void registerSuccess();
@@ -123,6 +135,8 @@ private:
     // transient outage cannot log the user out.
     void refreshAccessToken(std::function<void(bool)> done);
     void invalidateScope();
+    void finishSso(const QString& code, const QString& verifier, const QString& redirectUri);
+    void setSsoFeatures(bool registerEnabled, const QUrl& endpoint, const QString& clientId, const QString& scope);
     void continueRestore();
     void scheduleRecovery();
     void scheduleAccessTokenRefresh();
@@ -153,6 +167,11 @@ private:
 
     bool    m_isLoggedIn = false;
     bool    m_smsEnabled = false;
+    bool    m_registerEnabled = false;
+    QUrl    m_ssoEndpoint;
+    QString m_ssoClientId;
+    QString m_ssoScope;
+    SsoLoginFlow m_ssoFlow;
     QString m_username;
     uint    m_userId = 0;
     QString m_accessToken;

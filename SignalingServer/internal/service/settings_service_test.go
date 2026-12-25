@@ -12,7 +12,7 @@ import (
 func TestSettingsSeedOnlyBackfillsSQLNull(t *testing.T) {
 	seed := EnvSeed{APIKey: "env", TurnURLs: "turn:example.test", SmsKeySecret: "secret", AllowedOrigins: "https://example.test"}
 	initial := seed.defaults()
-	if initial.SiteName != "QuickDesk" || !initial.SiteEnabled || initial.APIKey != seed.APIKey || initial.TurnCredentialTTL != 86400 {
+	if initial.SiteName != MarkaAdi || !initial.SiteEnabled || initial.APIKey != seed.APIKey || initial.TurnCredentialTTL != 86400 {
 		t.Fatal("incorrect initial settings")
 	}
 	empty, existing, ttl := "", "stored", 1800

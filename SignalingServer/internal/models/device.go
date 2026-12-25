@@ -29,7 +29,8 @@ type Device struct {
 	// Ownership. Nil when the device is unbound (or user was deleted).
 	UserID             *uint  `gorm:"index" json:"user_id"`
 	DeviceName         string `gorm:"size:128" json:"device_name"`
-	AccessCode         string `gorm:"size:32" json:"access_code"` // plaintext (confirmed decision §0)
+	HostName           string `gorm:"size:64;not null;default:''" json:"host_name"` // computer name reported by the app
+	AccessCode         string `gorm:"size:32" json:"access_code"`                   // plaintext (confirmed decision §0)
 	SecurityHash       string `gorm:"size:128;not null;default:''" json:"-"`
 	AccessCodeDisabled bool   `gorm:"not null;default:false" json:"-"`
 	AllowRequests      bool   `gorm:"not null;default:false" json:"-"`
@@ -50,3 +51,11 @@ type Device struct {
 }
 
 func (Device) TableName() string { return "devices" }
+
+// DisplayName is the name a person chose, or else the computer's own name.
+func (d *Device) DisplayName() string {
+	if d.DeviceName != "" {
+		return d.DeviceName
+	}
+	return d.HostName
+}

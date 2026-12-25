@@ -10,14 +10,21 @@ type AdminUser struct {
 	Username    string    `json:"username" gorm:"uniqueIndex;not null"`
 	Password    string    `json:"-" gorm:"not null"` // Password hash, never expose in JSON
 	Email       string    `json:"email" gorm:"index"`
-	Role        string    `json:"role" gorm:"default:'admin'"` // admin, super_admin
-	Status      bool      `json:"status" gorm:"default:true"`  // true: active, false: disabled
+	Role        string    `json:"role" gorm:"default:'admin'"`                                                    // technician, admin, super_admin
+	Status      bool      `json:"status" gorm:"default:true"`                                                     // true: active, false: disabled
+	OIDCSubject *string   `json:"-" gorm:"column:oidc_subject;size:255;uniqueIndex:idx_admin_users_oidc_subject"` // set = Keycloak account
 	TOTPSecret  string    `json:"-" gorm:"size:200"`
 	TOTPEnabled bool      `json:"totp_enabled" gorm:"default:false"`
 	LastLogin   time.Time `json:"last_login"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }
+
+const (
+	RoleTechnician = "technician" // read-only: devices and connection history
+	RoleAdmin      = "admin"
+	RoleSuperAdmin = "super_admin"
+)
 
 // TableName specifies the table name for AdminUser
 func (AdminUser) TableName() string {
@@ -31,6 +38,7 @@ type AdminUserResponse struct {
 	Email       string    `json:"email"`
 	Role        string    `json:"role"`
 	Status      bool      `json:"status"`
+	SSO         bool      `json:"sso"` // name, role and second factor live in Keycloak
 	TOTPEnabled bool      `json:"totp_enabled"`
 	LastLogin   time.Time `json:"last_login"`
 	CreatedAt   time.Time `json:"created_at"`
@@ -45,6 +53,7 @@ func (u *AdminUser) ToResponse() AdminUserResponse {
 		Email:       u.Email,
 		Role:        u.Role,
 		Status:      u.Status,
+		SSO:         u.OIDCSubject != nil,
 		TOTPEnabled: u.TOTPEnabled,
 		LastLogin:   u.LastLogin,
 		CreatedAt:   u.CreatedAt,
@@ -57,7 +66,7 @@ type CreateAdminUserRequest struct {
 	Username string `json:"username" binding:"required,min=3,max=50"`
 	Password string `json:"password" binding:"required,min=6"`
 	Email    string `json:"email"`
-	Role     string `json:"role" binding:"omitempty,oneof=admin super_admin"`
+	Role     string `json:"role" binding:"omitempty,oneof=technician admin super_admin"`
 }
 
 // UpdateAdminUserRequest represents the request to update an admin user
@@ -65,6 +74,6 @@ type UpdateAdminUserRequest struct {
 	Username string  `json:"username" binding:"omitempty,min=3,max=50"`
 	Password string  `json:"password" binding:"omitempty,min=6"`
 	Email    *string `json:"email"`
-	Role     string  `json:"role" binding:"omitempty,oneof=admin super_admin"`
+	Role     string  `json:"role" binding:"omitempty,oneof=technician admin super_admin"`
 	Status   *bool   `json:"status"`
 }

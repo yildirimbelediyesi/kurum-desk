@@ -21,3 +21,8 @@ export function formatTime(value, locale) {
   if (!Number.isFinite(date.valueOf()) || date.getFullYear() < 1970) return '—'
   return date.toLocaleString(locale, {year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})
 }
+
+// "BIM-PC12 · Ayşe Örnek"; just the computer when nobody is signed in.
+export function deviceTitle(device, unnamed) {
+  return [device.device_name || unnamed, device.user?.username].filter(Boolean).join(' · ')
+}

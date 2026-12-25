@@ -1,3 +1,5 @@
+import { VARSAYILAN_SUNUCU } from '../../js/marka.js'
+
 export const en = {
   access: {
     target:'Device ID or LAN IP', targetHint:'Enter a 9-digit ID or private IPv4 address', required:'Complete the connection details.',
@@ -206,7 +208,7 @@ export const en = {
     network: 'Network Settings',
     signalingServer: 'Signaling Server',
     signalingServerDesc: 'Set the default signaling server address for WebRTC connection negotiation.',
-    signalingServerPlaceholder: 'wss://qdsignaling.quickcoder.cc',
+    signalingServerPlaceholder: VARSAYILAN_SUNUCU,
     signalingServerSaved: 'Signaling server address saved',
     signalingServerMustUseWss: 'Signaling server must use wss://',
     transport: 'Connection mode',

@@ -1,0 +1,53 @@
+#!/bin/bash
+# Let's Encrypt sertifikasini Cloudflare DNS dogrulamasiyla alir (sunucu disari acilmaz).
+# Sunucuda /usr/local/sbin/qd-sertifika olarak durur ve root olarak elle calistirilir.
+# Anahtar ekranda gorunmez, komut gecmisine yazilmaz; yalnizca root'un okudugu dosyada kalir.
+set -euo pipefail
+umask 077
+# Ayarlar ayar.env dosyasindan gelir (ornek: ayar.env.ornek)
+AYAR=${QD_AYAR:-/etc/quickdesk/ayar.env}
+[ -r "$AYAR" ] || { echo "Ayar dosyasi yok: $AYAR"; exit 1; }
+. "$AYAR"
+: "${ALAN:?}" "${BOLGE:?}"
+ANAHTAR=/root/.secrets/cloudflare.ini
+yeni=
+
+if [ -s "$ANAHTAR" ]; then
+  read -rp "Kayitli anahtar var. Yenisiyle degistirilsin mi? [e/H] " c || c=
+  [[ "$c" == [eE]* ]] && yeni=1
+else
+  yeni=1
+fi
+if [ -n "$yeni" ]; then
+  read -rp "Cloudflare e-postasi (Global API Key icin; API Token kullaniyorsaniz bos birakin): " eposta || true
+  eposta=$(printf %s "${eposta:-}" | tr -d '[:space:]')
+  [[ -z "$eposta" || "$eposta" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] || { echo "Gecersiz e-posta. Hicbir sey kaydedilmedi."; exit 1; }
+  read -rsp "Cloudflare API anahtari (ekranda gorunmez): " t || true; echo
+  t=$(printf %s "${t:-}" | tr -d '[:space:]')
+  [[ "$t" =~ ^[A-Za-z0-9_-]{20,}$ ]] || { echo "Gecersiz anahtar bicimi. Hicbir sey kaydedilmedi."; exit 1; }
+  # Baslik dosya tanimlayicisindan okunur; boylece anahtar surec listesinde gorunmez.
+  basliklar() {
+    if [ -n "$eposta" ]; then printf 'X-Auth-Email: %s\nX-Auth-Key: %s\n' "$eposta" "$t"
+    else printf 'Authorization: Bearer %s\n' "$t"; fi
+  }
+  yanit=$(curl -sS -m 20 -H @<(basliklar) \
+    "https://api.cloudflare.com/client/v4/zones?name=$BOLGE") || { echo "Cloudflare'e ulasilamadi."; exit 1; }
+  if ! printf %s "$yanit" | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("success") and d.get("result") else 1)' 2>/dev/null; then
+    echo "Anahtar reddedildi ya da $BOLGE alanina yetkisi yok. Hicbir sey kaydedilmedi."; exit 1
+  fi
+  mkdir -p "$(dirname "$ANAHTAR")"
+  if [ -n "$eposta" ]; then
+    printf 'dns_cloudflare_email = %s\ndns_cloudflare_api_key = %s\n' "$eposta" "$t" > "$ANAHTAR"
+  else
+    printf 'dns_cloudflare_api_token = %s\n' "$t" > "$ANAHTAR"
+  fi
+  unset t
+  echo "Anahtar kabul edildi ve kaydedildi."
+fi
+
+# Let's Encrypt kosullarini certbot sorar; onay betigi calistiran kisiye aittir.
+certbot certonly --dns-cloudflare --dns-cloudflare-credentials "$ANAHTAR" \
+  --dns-cloudflare-propagation-seconds 30 --register-unsafely-without-email \
+  --cert-name "$ALAN" -d "$ALAN" --keep-until-expiring
+RENEWED_LINEAGE=/etc/letsencrypt/live/$ALAN /etc/letsencrypt/renewal-hooks/deploy/quickdesk
+echo "TAMAM: sertifika kuruldu, kendiliginden yenilenecek."

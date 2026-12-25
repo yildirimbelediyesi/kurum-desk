@@ -8,6 +8,7 @@
 //   • PATCH for partial updates (T5)
 //   • X-API-Key is NOT attached by the browser — server must allow the
 //     WebClient origin via allowed_origins (§2.2 H1 / T16).
+import { VARSAYILAN_SUNUCU } from '../../js/marka.js'
 
 const ACCESS_TOKEN_KEY  = 'quickdesk_user_access_token'
 const REFRESH_TOKEN_KEY = 'quickdesk_user_refresh_token'
@@ -15,8 +16,9 @@ const ACCESS_EXPIRES_KEY  = 'quickdesk_user_access_expires_at'
 const REFRESH_EXPIRES_KEY = 'quickdesk_user_refresh_expires_at'
 const USER_INFO_KEY     = 'quickdesk_user_info'
 const SERVER_URL_KEY    = 'quickdesk_signaling_url'
-const LEGACY_OFFICIAL_SERVER = 'ws://qdsignaling.quickcoder.cc:8060'
-export const DEFAULT_SERVER = 'wss://qdsignaling.quickcoder.cc'
+// Public servers of the upstream project; saved values are moved to ours.
+const UPSTREAM_SERVERS = ['ws://qdsignaling.quickcoder.cc:8060', 'wss://qdsignaling.quickcoder.cc']
+export const DEFAULT_SERVER = VARSAYILAN_SUNUCU
 
 // Legacy key cleaned up on load so old sessions are not retained.
 const LEGACY_TOKEN_KEY = 'quickdesk_user_token'
@@ -57,7 +59,7 @@ class UserApi {
 
   getServerUrl() {
     const url = localStorage.getItem(SERVER_URL_KEY)
-    if (url === LEGACY_OFFICIAL_SERVER) {
+    if (UPSTREAM_SERVERS.includes(url)) {
       localStorage.setItem(SERVER_URL_KEY, DEFAULT_SERVER)
       return DEFAULT_SERVER
     }

@@ -547,7 +547,7 @@ func (h *RealtimeHandler) buildSnapshot(ctx context.Context, userID uint, access
 		}
 		item := map[string]interface{}{
 			"device_id":    d.DeviceID,
-			"device_name":  d.DeviceName,
+			"device_name":  d.DisplayName(),
 			"remark":       remarks[d.DeviceID],
 			"online":       state.Online,
 			"logged_in":    loggedIn,

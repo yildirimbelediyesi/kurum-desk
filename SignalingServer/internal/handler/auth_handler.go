@@ -18,6 +18,7 @@ import (
 //	POST /v1/auth/register
 //	POST /v1/auth/sessions
 //	POST /v1/auth/sessions:sms
+//	POST /v1/auth/oidc/sessions
 //	POST /v1/auth/tokens:refresh
 //	POST /v1/auth/password-resets
 //	POST /v1/auth/password-resets:confirm
@@ -28,10 +29,14 @@ type AuthHandler struct {
 	tokens *service.TokenService
 	sms    *service.SmsService
 	bus    *service.EventBus
+
+	oidc              *service.OIDCService
+	allowRegistration bool
 }
 
-func NewAuthHandler(users *service.UserService, tokens *service.TokenService, sms *service.SmsService, bus *service.EventBus) *AuthHandler {
-	return &AuthHandler{users: users, tokens: tokens, sms: sms, bus: bus}
+func NewAuthHandler(users *service.UserService, tokens *service.TokenService, sms *service.SmsService, bus *service.EventBus,
+	oidc *service.OIDCService, allowRegistration bool) *AuthHandler {
+	return &AuthHandler{users: users, tokens: tokens, sms: sms, bus: bus, oidc: oidc, allowRegistration: allowRegistration}
 }
 
 // -----------------------------------------------------------------------
@@ -84,6 +89,10 @@ type authSessionResponse struct {
 // -----------------------------------------------------------------------
 
 func (h *AuthHandler) Register(c *gin.Context) {
+	if !h.allowRegistration {
+		ProblemForbidden(c, "REGISTRATION_DISABLED", "Self-registration is disabled")
+		return
+	}
 	var req authRegisterReq
 	if err := c.ShouldBindJSON(&req); err != nil {
 		ProblemBadRequest(c, ProblemCodeInvalidRequest, err.Error())
@@ -118,7 +127,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		writeUserErrorProblem(c, err)
 		return
 	}
-	h.issueSession(c, user, "register")
+	h.issueSession(c, user, "register", nil)
 }
 
 func (h *AuthHandler) CreateSession(c *gin.Context) {
@@ -132,7 +141,7 @@ func (h *AuthHandler) CreateSession(c *gin.Context) {
 		writeUserErrorProblem(c, err)
 		return
 	}
-	h.issueSession(c, user, "password_login")
+	h.issueSession(c, user, "password_login", nil)
 }
 
 func (h *AuthHandler) CreateSessionSms(c *gin.Context) {
@@ -154,13 +163,16 @@ func (h *AuthHandler) CreateSessionSms(c *gin.Context) {
 		writeUserErrorProblem(c, err)
 		return
 	}
-	h.issueSession(c, user, "sms_login")
+	h.issueSession(c, user, "sms_login", nil)
 }
 
 func (h *AuthHandler) RefreshToken(c *gin.Context) {
 	var req authRefreshReq
 	if err := c.ShouldBindJSON(&req); err != nil {
 		ProblemBadRequest(c, ProblemCodeInvalidRequest, err.Error())
+		return
+	}
+	if !h.recheckOIDC(c, req.RefreshToken) {
 		return
 	}
 	tokens, err := h.tokens.RotateRefreshToken(c.Request.Context(), service.ScopeUser, req.RefreshToken)
@@ -275,7 +287,9 @@ func (h *AuthHandler) ConfirmPasswordReset(c *gin.Context) {
 // -----------------------------------------------------------------------
 
 // issueSession mints the access+refresh pair and writes the §2.2 envelope.
-func (h *AuthHandler) issueSession(c *gin.Context, user *models.User, source string) {
+// identity is non-nil for Keycloak sign-ins; the session is then only handed
+// out once it is bound to the Keycloak session that backs it.
+func (h *AuthHandler) issueSession(c *gin.Context, user *models.User, source string, identity *service.OIDCIdentity) {
 	tokens, err := h.tokens.IssueSession(c.Request.Context(), service.ScopeUser, user.ID, service.SessionMetadata{
 		UserAgent: c.Request.UserAgent(),
 		IP:        c.ClientIP(),
@@ -283,6 +297,13 @@ func (h *AuthHandler) issueSession(c *gin.Context, user *models.User, source str
 	if err != nil {
 		ProblemInternal(c, "Failed to mint session tokens")
 		return
+	}
+	if identity != nil {
+		if err := h.oidc.Bind(c.Request.Context(), tokens.FamilyID, identity); err != nil {
+			_ = h.tokens.RevokeFamilyForSubject(c.Request.Context(), service.ScopeUser, user.ID, tokens.FamilyID)
+			ProblemUnavailable(c, ProblemCodeServiceUnavailable)
+			return
+		}
 	}
 	observability.Event("auth", "session_created", map[string]interface{}{
 		"family_id":  tokens.FamilyID,

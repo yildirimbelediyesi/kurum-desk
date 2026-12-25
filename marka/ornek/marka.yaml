@@ -1,0 +1,20 @@
+# Örnek marka. Bu klasörü kopyalayıp kendi kurumunuza göre değiştirin (bkz. marka/BENIOKU.md).
+# Buraya anahtar ya da parola yazılmaz.
+
+uygulama:
+  ad: "Örnek Desk"            # pencerede, panelde ve kurulumda görünen ad
+  kurum: "Örnek Kurumu"       # kurulum programında yayıncı
+  dosya_adi: "OrnekDesk"      # OrnekDesk-win-x64-setup.exe; izleme hizmetinin adı da bundan türer
+  adres: "https://example.com"
+
+sunucu: "wss://desk.example.com"
+
+logo: logo.svg                # panel
+logo_png: logo.png            # uygulama içi, 512x512
+simge: simge.ico              # .exe ve kurulum programı
+
+renkler:
+  ana: "#3B4CB8"
+  vurgu: "#B4530A"
+
+tema: acik                    # acik / koyu

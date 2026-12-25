@@ -15,7 +15,7 @@
         </template>
         <template v-if="section==='general'">
           <ConfigField name="site_name" :label="t('settings.siteName')" :hint="t('ops.siteNameHint')" :error="invalid('site_name')">
-            <el-input id="config-site_name" v-model="form.site_name" placeholder="QuickDesk" maxlength="100" show-word-limit/>
+            <el-input id="config-site_name" v-model="form.site_name" :placeholder="MARKA_ADI" maxlength="100" show-word-limit/>
           </ConfigField>
           <ConfigField name="site_enabled" :label="t('settings.siteEnabled')" :hint="t('ops.siteEnabledHint')">
             <el-switch id="config-site_enabled" v-model="form.site_enabled" :aria-label="t('settings.siteEnabled')"/>
@@ -72,6 +72,7 @@
 </template>
 
 <script setup>
+import { MARKA_ADI } from '../marka.js'
 import { ref, reactive, computed, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessageBox } from 'element-plus'

@@ -3,6 +3,7 @@ const labels = {
   me: ["我","You"],
   list: ["账户列表","Accounts"],
   search: ["搜索用户名或邮箱","Search username or email"],
+  ssoManaged: ["名称、角色和密码由 Keycloak 管理，无法在此修改。","Name, role and password come from Keycloak and cannot be changed here."],
   readOnly: ["仅超级管理员可以管理账户。你可以设置自己的两步验证。","Only super administrators can manage accounts. You can manage your own two-factor authentication."],
   onlySuper: ["唯一启用的超管","Only active super admin"],
   protected: ["请先启用另一名超级管理员，再停用、降级或删除此账户。","Enable another super administrator before disabling, demoting or deleting this account."],

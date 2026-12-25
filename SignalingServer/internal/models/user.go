@@ -15,6 +15,7 @@ type User struct {
 	Phone       string    `gorm:"size:32" json:"phone"`
 	Email       string    `gorm:"size:128" json:"email"`
 	Password    string    `gorm:"size:128" json:"-"` // bcrypt hash, never exposed in JSON
+	OIDCSubject *string   `gorm:"column:oidc_subject;size:255;uniqueIndex:idx_users_oidc_subject" json:"-"` // KURUM: set only for Keycloak accounts
 	Level       string    `gorm:"size:10;default:'V1'" json:"level"` // V1/V2/V3/V4/V5
 	DeviceCount int       `gorm:"default:0" json:"device_count"`
 	ChannelType string    `gorm:"size:20;default:'全球'" json:"channel_type"` // 全球/中国大陆

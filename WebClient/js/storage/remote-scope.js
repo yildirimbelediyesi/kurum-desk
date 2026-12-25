@@ -1,8 +1,10 @@
 // Only the server and account identity travel with the handoff. The remote
 // window shares localStorage with the launcher, even after a different login.
+import { VARSAYILAN_SUNUCU } from '../marka.js';
+
 export function remoteScope(server) {
     try {
-        const current = localStorage.getItem('quickdesk_signaling_url') || 'wss://qdsignaling.quickcoder.cc';
+        const current = localStorage.getItem('quickdesk_signaling_url') || VARSAYILAN_SUNUCU;
         if (server !== current) return null;
         const url = new URL(server);
         const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);

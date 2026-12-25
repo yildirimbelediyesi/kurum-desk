@@ -32,6 +32,11 @@ bool WebSocketApiServer::start(quint16 port, const QHostAddress& address) {
         return m_server->isListening();
     }
 
+    if (m_authToken.isEmpty()) {
+        LOG_ERROR("WebSocket API server not started: no auth token set");
+        return false;
+    }
+
     m_server = new QWebSocketServer(
         QStringLiteral("QuickDesk API"),
         QWebSocketServer::NonSecureMode, this);
@@ -99,8 +104,7 @@ void WebSocketApiServer::broadcastEvent(const QString& event,
     auto text = QString::fromUtf8(
         QJsonDocument(msg).toJson(QJsonDocument::Compact));
 
-    auto& targets = m_authToken.isEmpty() ? m_clients : m_authenticatedClients;
-    for (auto* client : targets) {
+    for (auto* client : m_authenticatedClients) {
         client->sendTextMessage(text);
     }
 }
@@ -132,11 +136,6 @@ void WebSocketApiServer::onNewConnection() {
         info.permission = SecurityManager::FullControl;
         m_clientInfo[client] = info;
         m_clientIdMap[info.id] = client;
-
-        if (m_authToken.isEmpty()) {
-            m_authenticatedClients.insert(client);
-            emit authenticatedClientCountChanged(m_authenticatedClients.size());
-        }
 
         m_security->recordActivity(info.id);
 
@@ -171,7 +170,7 @@ void WebSocketApiServer::onTextMessageReceived(const QString& message) {
     auto method = request["method"].toString();
     auto params = request["params"].toObject();
 
-    if (!m_authToken.isEmpty() && !m_authenticatedClients.contains(client)) {
+    if (!m_authenticatedClients.contains(client)) {
         if (!authenticateClient(client, request)) {
             return;
         }

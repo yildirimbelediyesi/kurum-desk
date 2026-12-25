@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <strong>中文</strong>　｜　
+  <a href="README_QuickDesk.md">English</a> · <strong>中文</strong>　｜　
   <a href="https://github.com/barry-ran/QuickDesk/releases/latest">下载</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#屏幕墙">屏幕墙</a> ·
@@ -210,7 +210,7 @@ flowchart TB
 | [SignalingServer](SignalingServer/) | Go、Gin、GORM、数据库迁移与[管理后台](SignalingServer/web/) |
 | [quickdesk-mcp](quickdesk-mcp/) · [quickdesk-skill-host](quickdesk-skill-host/) | Rust MCP 桥接程序、被控端技能宿主和内置技能 |
 | [quickdesk-virtual-display](quickdesk-virtual-display/) | Windows 虚拟显示器驱动 |
-| [scripts](scripts/) · [test](test/) · [.github/workflows](.github/workflows/) | 构建打包、自动化测试和持续集成 |
+| [scripts](scripts/) · [test](test/) · [.github/workflows](.github/workflows-kapali/) | 构建打包、自动化测试和持续集成 |
 
 ## 从源码编译
 
@@ -231,7 +231,7 @@ call scripts\publish_qd_win.bat Release
 call scripts\package_qd_win.bat Release
 ```
 
-`build_webclient_win.bat` 会切换工作目录，上例在独立的 cmd 中执行该步骤。参见 [Windows 构建工作流](.github/workflows/quickdesk-windows.yml)。
+`build_webclient_win.bat` 会切换工作目录，上例在独立的 cmd 中执行该步骤。参见 [Windows 构建工作流](.github/workflows-kapali/quickdesk-windows.yml)。
 
 </details>
 
@@ -251,7 +251,7 @@ bash scripts/publish_qd_mac.sh Release "$arch"
 bash scripts/package_qd_mac.sh Release
 ```
 
-参见 [macOS 构建工作流](.github/workflows/quickdesk-macos.yml)。
+参见 [macOS 构建工作流](.github/workflows-kapali/quickdesk-macos.yml)。
 
 </details>
 
@@ -267,7 +267,7 @@ bash scripts/package_qd_mac.sh Release
 (cd SignalingServer && go test ./... && go build ./cmd/signaling)
 ```
 
-网页产物位于 `WebClient/dist/`。Android 的 [Gradle 配置](quickdesk-android/android/app/build.gradle.kts) 当前为 Release 构建使用调试签名，正式分发前请配置自己的发布签名。更多信息见 [Android 使用与构建](quickdesk-android/README.md) 和 [Web 构建工作流](.github/workflows/webclient.yml)。
+网页产物位于 `WebClient/dist/`。Android 的 [Gradle 配置](quickdesk-android/android/app/build.gradle.kts) 当前为 Release 构建使用调试签名，正式分发前请配置自己的发布签名。更多信息见 [Android 使用与构建](quickdesk-android/README.md) 和 [Web 构建工作流](.github/workflows-kapali/webclient.yml)。
 
 </details>
 

@@ -195,7 +195,7 @@ void PresetManager::parsePresetData(const QByteArray& data)
 QString PresetManager::currentLanguage() const
 {
     QString lang = LanguageManage::instance().getCurrentRealLanguage();
-    if (lang != "zh_CN" && lang != "en_US") {
+    if (lang != "zh_CN" && lang != "en_US" && lang != "tr_TR") {
         return "en_US";
     }
     return lang;

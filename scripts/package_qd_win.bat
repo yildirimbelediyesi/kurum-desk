@@ -81,7 +81,11 @@ echo [*] ISCC: %iscc_path%
 echo [*] building installer...
 echo=
 
-"%iscc_path%" /DMyAppVersion=%app_version% /DMyPublishDir=%publish_path% /DMyOutputDir=%output_path% /DMyIconPath=%icon_path% "%installer_script%"
+set izleme_arg=
+if exist "%script_path%..\izleme\paket-ayar.json" set izleme_arg=/DMyIzlemeAyar="%script_path%..\izleme\paket-ayar.json"
+if defined izleme_arg (echo [*] computer health service: included) else (echo [*] computer health service: NOT included, izleme\paket-ayar.json is missing)
+
+"%iscc_path%" %izleme_arg% /DMyAppVersion=%app_version% /DMyPublishDir=%publish_path% /DMyOutputDir=%output_path% /DMyIconPath=%icon_path% "%installer_script%"
 if not %errorlevel%==0 (
     echo [!] Inno Setup build failed
     goto return
@@ -92,7 +96,7 @@ echo=
 echo ---------------------------------------------------------------
 echo [*] installer created!
 echo ---------------------------------------------------------------
-echo [*] output: %output_path%\QuickDesk-win-x64-setup.exe
+echo [*] output: %output_path%\*-win-x64-setup.exe
 echo=
 
 set errno=0

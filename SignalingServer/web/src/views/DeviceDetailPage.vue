@@ -3,11 +3,11 @@
     <header class="page-header">
       <div class="heading">
         <el-button :icon="ArrowLeft" @click="back">{{ t('common.back') }}</el-button>
-        <h2>{{ device?.device_name || t('devices.detail') }}</h2>
+        <h2>{{ device ? deviceTitle(device, t('devices.detail')) : t('devices.detail') }}</h2>
       </div>
       <div class="ops-actions" v-if="device">
         <el-button :icon="Refresh" :disabled="busy" @click="loadDetail">{{ t('common.refresh') }}</el-button>
-        <el-dropdown trigger="click" @command="confirm">
+        <el-dropdown v-if="!technician" trigger="click" @command="confirm">
           <el-button :disabled="busy">{{ t('ops.manageDevice') }}<el-icon class="el-icon--right"><ArrowDown/></el-icon></el-button>
           <template #dropdown>
             <el-dropdown-menu>
@@ -54,7 +54,7 @@
       <el-card shadow="never" class="info-card">
         <template #header><div class="card-header"><el-icon><User/></el-icon>{{ t('devices.boundUser') }}</div></template>
         <dl v-if="device.user_id">
-          <div><dt>{{ t('userMgmt.username') }}</dt><dd><router-link :to="'/users/'+device.user_id">{{ account.username || '#'+device.user_id }}</router-link></dd></div>
+          <div><dt>{{ t('userMgmt.username') }}</dt><dd><span v-if="technician">{{ account.username || '#'+device.user_id }}</span><router-link v-else :to="'/users/'+device.user_id">{{ account.username || '#'+device.user_id }}</router-link></dd></div>
           <div><dt>{{ t('userMgmt.phone') }}</dt><dd>{{ account.phone || '—' }}</dd></div>
           <div><dt>{{ t('userMgmt.email') }}</dt><dd>{{ account.email || '—' }}</dd></div>
           <div><dt>{{ t('userMgmt.level') }}</dt><dd>{{ account.level ?? '—' }}</dd></div>
@@ -86,10 +86,12 @@ import {useRoute,useRouter} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import {ArrowLeft, ArrowDown, Key, Delete, Remove, User, Monitor, Clock, Refresh, Warning, CircleCheck, CopyDocument} from '@element-plus/icons-vue'
 import {getDeviceDetail,deleteDevice,forceUnbindDevice,rotateDeviceSecret} from '../api/admin_device.js'
-import {reasonKey, stateKey, formatTime} from '../utils/deviceStatus.js'
+import {deviceTitle, reasonKey, stateKey, formatTime} from '../utils/deviceStatus.js'
+import {isTechnician} from '../utils/access.js'
 
 const {t,locale} = useI18n()
 const router=useRouter()
+const technician=isTechnician()
 const id=String(useRoute().params.deviceId)
 const device=ref(null), account=ref({}), records=ref([])
 const loading=ref(false), acting=ref(false), error=ref('')

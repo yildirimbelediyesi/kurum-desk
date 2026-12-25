@@ -11,6 +11,7 @@ import 'element-plus/dist/index.css'
 import App from './App.vue'
 import router from './router'
 import i18n from './i18n'
+import './marka.css'
 import './console.css'
 
 const app = createApp(App)

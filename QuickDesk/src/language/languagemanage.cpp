@@ -5,9 +5,9 @@
 #endif
 
 #include <QGuiApplication>
-#include <QTranslator>
 
 #include "core/localconfigcenter.h"
+#include "language/markatranslator.h"
 
 static QString kLanguagePath = ":/i18n/";
 
@@ -28,7 +28,7 @@ void LanguageManage::init()
 QStringList LanguageManage::getSupportLanguages()
 {
     QStringList languages;
-    languages << "Auto" << "zh_CN" << "en_US";
+    languages << "Auto" << "tr_TR" << "en_US" << "zh_CN";
     return languages;
 }
 
@@ -50,6 +50,8 @@ QString LanguageManage::getCurrentRealLanguage()
         QLocale::Language systemLanguage = getSystemLanguage();
         if (systemLanguage == QLocale::Chinese) {
             language = "zh_CN";
+        } else if (systemLanguage == QLocale::Turkish) {
+            language = "tr_TR";
         } else if (systemLanguage == QLocale::English) {
             language = "en_US";
         }
@@ -59,6 +61,9 @@ QString LanguageManage::getCurrentRealLanguage()
 
 QString LanguageManage::getLanguageName(const QString& language)
 {
+    if (language == "tr_TR") {
+        return QStringLiteral("Türkçe");
+    }
     if (language == "zh_CN") {
         return u8"简体中文";
     }
@@ -78,6 +83,9 @@ void LanguageManage::installLanguage()
     if (configLanguage == "en_US") {
         language = QLocale::English;
     }
+    if (configLanguage == "tr_TR") {
+        language = QLocale::Turkish;
+    }
 
     installTranslator(language);
 }
@@ -91,6 +99,8 @@ QLocale::Language LanguageManage::getSystemLanguage()
     LANGID languageId = ::GetUserDefaultUILanguage() & 0x03FF;
     if (LANG_CHINESE_SIMPLIFIED == languageId || LANG_CHINESE_TRADITIONAL == languageId) {
         language = QLocale::Chinese;
+    } else if (LANG_TURKISH == languageId) {
+        language = QLocale::Turkish;
     }
 #endif
 
@@ -99,14 +109,20 @@ QLocale::Language LanguageManage::getSystemLanguage()
 
 void LanguageManage::installTranslator(const QLocale::Language& language)
 {
-    static QTranslator zhCnTranslator;
-    static QTranslator enUsTranslator;
+    static MarkaTranslator zhCnTranslator;
+    static MarkaTranslator enUsTranslator;
+    static MarkaTranslator trTrTranslator;
     QTranslator* translator = nullptr;
     if (language == QLocale::Chinese) {
         if (zhCnTranslator.isEmpty()) {
             (void)zhCnTranslator.load(kLanguagePath + "zh_CN.qm");
         }
         translator = &zhCnTranslator;
+    } else if (language == QLocale::Turkish) {
+        if (trTrTranslator.isEmpty()) {
+            (void)trTrTranslator.load(kLanguagePath + "tr_TR.qm");
+        }
+        translator = &trTrTranslator;
     } else {
         if (enUsTranslator.isEmpty()) {
             (void)enUsTranslator.load(kLanguagePath + "en_US.qm");

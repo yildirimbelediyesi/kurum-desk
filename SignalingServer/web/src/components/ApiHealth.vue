@@ -10,7 +10,7 @@
     <div v-if="!windowData" class="no-window">{{ t(available?'ops.legacyApi':'ops.apiError') }}</div>
     <template v-else>
       <div class="rps">
-        <div><span>{{ t('ops.throughput') }}</span><strong>{{ number(windowData.rps) }} <small>req/s</small></strong></div>
+        <div><span>{{ t('ops.throughput') }}</span><strong>{{ number(windowData.rps) }} <small>{{ t('ops.perSecond') }}</small></strong></div>
         <div class="bars" :aria-label="t('ops.buckets')" role="img">
           <el-tooltip v-for="(point,index) in windowData.trend" :key="index" :content="t('ops.bucket',{n:point.requests,e:point.server_errors})">
             <div class="bar-zone" :class="{skipped:(10-index-1)*30>=windowData.observed_seconds}">

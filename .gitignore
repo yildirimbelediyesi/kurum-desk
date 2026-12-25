@@ -85,3 +85,12 @@ quickdesk-agent/target
 quickdesk-skill-host/target
 QuickDesk/3rdparty/rapidocr
 SignalingServer/.env
+
+# Kuruma özel dosyalar: açık depoya girmez
+/marka/*/
+!/marka/ornek/
+__pycache__/
+/build-temp/
+sunucu/ayar.env
+SignalingServer/kurum-ca.crt
+SignalingServer/Dockerfile.kurum

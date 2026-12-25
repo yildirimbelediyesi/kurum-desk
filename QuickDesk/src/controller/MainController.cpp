@@ -10,7 +10,6 @@
 #include "infra/env/applicationcontext.h"
 #include "infra/log/log.h"
 #include "core/localconfigcenter.h"
-#include <QAbstractSocket>
 #include <QTimer>
 #include <QClipboard>
 #include <QGuiApplication>
@@ -18,39 +17,29 @@
 #include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <QNetworkInterface>
 #include <QStandardPaths>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QMutexLocker>
 #include <QPointer>
+#include <QProcessEnvironment>
+#include <QRandomGenerator>
+#include <QSaveFile>
 #include <QThreadPool>
+#include <array>
 
 namespace {
-constexpr const char* kMcpHttpBindHost = "0.0.0.0";
-constexpr const char* kMcpHttpDisplayHost = "127.0.0.1";
+// The MCP HTTP server can drive every connected remote desktop, so it is only
+// ever reachable from this computer.
+constexpr const char* kMcpHttpHost = "127.0.0.1";
 
-QString firstReachableIpv4Address() {
-    const auto interfaces = QNetworkInterface::allInterfaces();
-    for (const auto& networkInterface : interfaces) {
-        const auto flags = networkInterface.flags();
-        if (!flags.testFlag(QNetworkInterface::IsUp) ||
-            !flags.testFlag(QNetworkInterface::IsRunning) ||
-            flags.testFlag(QNetworkInterface::IsLoopBack)) {
-            continue;
-        }
-
-        const auto entries = networkInterface.addressEntries();
-        for (const auto& entry : entries) {
-            const auto address = entry.ip();
-            if (address.protocol() == QAbstractSocket::IPv4Protocol &&
-                !address.isLoopback()) {
-                return address.toString();
-            }
-        }
-    }
-    return QString();
+QString generateSecretToken() {
+    std::array<quint32, 8> random{};
+    QRandomGenerator::system()->fillRange(random.data(), random.size());
+    return QString::fromLatin1(
+        QByteArray(reinterpret_cast<const char*>(random.data()),
+                   sizeof(random)).toHex());
 }
 }
 
@@ -420,8 +409,15 @@ void MainController::initialize()
     }
 
     // Start WebSocket API server
+    // A fresh token per launch; quickdesk-mcp reads it from the token file.
+    // The file is written only once we own the port, so a second instance
+    // cannot overwrite the token of the one that is serving.
+    const auto apiToken = generateSecretToken();
+    m_wsApiServer->setAuthToken(apiToken);
     if (!m_wsApiServer->start()) {
         LOG_WARN("WebSocket API server failed to start, MCP bridge will not work");
+    } else if (!writeApiTokenFile(apiToken)) {
+        LOG_ERROR("Failed to write API token file, MCP bridge will not work");
     }
 
     // Restore persisted MCP transport mode
@@ -1408,23 +1404,37 @@ void MainController::setMcpHttpPort(int port) {
 QString MainController::mcpHttpUrl() const {
     if (m_mcpTransportMode == "http" && mcpServiceRunning()) {
         return QStringLiteral("http://%1:%2/mcp")
-            .arg(QString::fromLatin1(kMcpHttpDisplayHost))
+            .arg(QString::fromLatin1(kMcpHttpHost))
             .arg(m_mcpHttpPort);
     }
     return QString();
 }
 
-QString MainController::mcpHttpLanUrl() const {
-    if (m_mcpTransportMode != "http" || !mcpServiceRunning()) {
-        return QString();
-    }
+QString MainController::apiTokenFilePath() const {
+    return QDir::toNativeSeparators(
+        QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) +
+        QStringLiteral("/api-token"));
+}
 
-    const auto address = firstReachableIpv4Address();
-    if (address.isEmpty()) {
-        return QString();
-    }
+bool MainController::writeApiTokenFile(const QString& token) const {
+    const auto path = apiTokenFilePath();
+    if (!QDir().mkpath(QFileInfo(path).absolutePath())) return false;
+    // The file lives in the user's private profile; its inherited ACL already
+    // limits it to this user, SYSTEM and administrators on Windows.
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    return file.write(token.toLatin1()) == token.size() && file.commit();
+}
 
-    return QStringLiteral("http://%1:%2/mcp").arg(address).arg(m_mcpHttpPort);
+QString MainController::mcpHttpToken() const {
+    auto& config = core::LocalConfigCenter::instance();
+    auto token = config.mcpHttpToken();
+    if (token.isEmpty()) {
+        token = generateSecretToken();
+        config.setMcpHttpToken(token);
+    }
+    return token;
 }
 
 void MainController::startMcpService() {
@@ -1483,13 +1493,20 @@ void MainController::startMcpHttpProcess() {
     auto wsPort = m_wsApiServer ? m_wsApiServer->port() : 9600;
     QStringList args;
     args << "--transport" << "http"
-         << "--host" << QString::fromLatin1(kMcpHttpBindHost)
+         << "--host" << QString::fromLatin1(kMcpHttpHost)
          << "--port" << QString::number(m_mcpHttpPort)
          << "--ws-url" << QStringLiteral("ws://127.0.0.1:%1").arg(wsPort);
 
     LOG_INFO("Starting quickdesk-mcp HTTP: {} {}",
              mcpPath.toStdString(),
              args.join(" ").toStdString());
+
+    // Secrets go through the environment: arguments are logged above and are
+    // visible to every process on the machine.
+    auto env = QProcessEnvironment::systemEnvironment();
+    env.insert(QStringLiteral("QUICKDESK_TOKEN_FILE"), apiTokenFilePath());
+    env.insert(QStringLiteral("QUICKDESK_HTTP_TOKEN"), mcpHttpToken());
+    m_mcpHttpProcess->setProcessEnvironment(env);
 
     m_mcpHttpProcess->start(mcpPath, args);
 }
@@ -1582,8 +1599,10 @@ QJsonObject MainController::buildMcpServerConfig(const QString& transport) const
         // HTTP/SSE mode: URL-based config
         serverConfig["url"] =
             QStringLiteral("http://%1:%2/mcp")
-                .arg(QString::fromLatin1(kMcpHttpDisplayHost))
+                .arg(QString::fromLatin1(kMcpHttpHost))
                 .arg(m_mcpHttpPort);
+        serverConfig["headers"] = QJsonObject{
+            {"Authorization", QStringLiteral("Bearer ") + mcpHttpToken()}};
     } else {
         // stdio mode: command-based config
         auto mcpPath = getMcpBinaryPath();
@@ -1594,6 +1613,8 @@ QJsonObject MainController::buildMcpServerConfig(const QString& transport) const
         serverConfig["command"] = mcpPath;
         serverConfig["args"] = QJsonArray();
 #endif
+        serverConfig["env"] = QJsonObject{
+            {"QUICKDESK_TOKEN_FILE", apiTokenFilePath()}};
     }
     return serverConfig;
 }

@@ -5,6 +5,7 @@
 
 #include "base/singleton.h"
 #include "infra/env/applicationcontext.h"
+#include "core/serverdefaults.h"
 
 namespace core {
 
@@ -31,13 +32,13 @@ public:
     LCC_FUNCTION_DEC_BOOL(remoteDesktopMiniMapVisible, RemoteDesktopMiniMapVisible, true)
 
     LCC_FUNCTION_DEC_INT(accessCodeRefreshInterval, AccessCodeRefreshInterval, 120)  // minutes: last disconnect=-2, never=-1, 1, 30, 120(default), 360, 720, 1440
-    LCC_FUNCTION_DEC_INT(darkTheme, DarkTheme, 1)  // 0=Light, 1=Dark, default=Dark
+    LCC_FUNCTION_DEC_INT(darkTheme, DarkTheme, kMarkaKoyuTema)  // 0=Light, 1=Dark; default comes from the brand
 
-    LCC_FUNCTION_DEC_STRING(language, Language, "Auto")
+    LCC_FUNCTION_DEC_STRING(language, Language, "tr_TR")
     LCC_FUNCTION_DEC_STRING(savedAccessCode, SavedAccessCode, "")  // Saved access code for "never refresh" mode
     LCC_FUNCTION_DEC_STRING(preferredVideoCodec, PreferredVideoCodec, "AV1")  // Video codec: "H264", "VP8", "VP9", "AV1"
     LCC_FUNCTION_DEC_STRING(accessCodeNextRefreshTime, AccessCodeNextRefreshTime, "")  // ISO datetime of next scheduled refresh
-    LCC_FUNCTION_DEC_STRING(signalingServerUrl, SignalingServerUrl, "wss://qdsignaling.quickcoder.cc") // Signaling server URL
+    LCC_FUNCTION_DEC_STRING(signalingServerUrl, SignalingServerUrl, kDefaultSignalingServerUrl) // Signaling server URL
     LCC_FUNCTION_DEC_BOOL(relayOnly, RelayOnly, false)
     LCC_FUNCTION_DEC_STRING(turnServersJson, TurnServersJson, "") // TURN/STUN servers configuration in JSON format
     LCC_FUNCTION_DEC_STRING(apiKey, ApiKey, "") // API Key for signaling server authentication (runtime override, takes precedence over compile-time key)
@@ -46,6 +47,7 @@ public:
 
     LCC_FUNCTION_DEC_BOOL(skillHostEnabled, SkillHostEnabled, true) // AI Agent on/off
     LCC_FUNCTION_DEC_STRING(mcpTransportMode, McpTransportMode, "stdio") // MCP transport: "stdio" or "http"
+    LCC_FUNCTION_DEC_STRING(mcpHttpToken, McpHttpToken, "") // Bearer token AI clients must send to the local MCP HTTP server
     LCC_FUNCTION_DEC_STRING(extraSkillsDirs, ExtraSkillsDirs, "") // JSON array of user-added skills directories
     LCC_FUNCTION_DEC_STRING(trustConfirmMode, TrustConfirmMode, "manual") // "manual" = show dialog, "auto_approve" = approve all
 

@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use clap::Parser;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,6 +46,11 @@ pub struct AppConfig {
     #[arg(long, env = "QUICKDESK_TOKEN")]
     pub token: Option<String>,
 
+    /// File holding the full-control token. QuickDesk rewrites it on every launch,
+    /// so it is read again on each (re)connect.
+    #[arg(long, env = "QUICKDESK_TOKEN_FILE")]
+    pub token_file: Option<PathBuf>,
+
     /// Authentication token for read-only access (screenshot, status only — no input)
     #[arg(long, env = "QUICKDESK_READONLY_TOKEN")]
     pub readonly_token: Option<String>,
@@ -68,6 +75,10 @@ pub struct AppConfig {
     #[arg(long, default_value = "127.0.0.1", env = "QUICKDESK_HTTP_HOST")]
     pub host: String,
 
+    /// Bearer token HTTP clients must send (required when transport=http)
+    #[arg(long, env = "QUICKDESK_HTTP_TOKEN", hide_env_values = true)]
+    pub http_token: Option<String>,
+
     /// Allowed CORS origins, comma-separated (only used when transport=http, empty = no CORS headers)
     #[arg(long, env = "QUICKDESK_CORS_ORIGIN", value_delimiter = ',')]
     pub cors_origin: Option<Vec<String>>,
@@ -78,9 +89,60 @@ pub struct AppConfig {
 }
 
 impl AppConfig {
-    /// Get the authentication token to use for WebSocket connection.
-    /// Prefers full-control token, falls back to readonly.
-    pub fn auth_token(&self) -> Option<&str> {
-        self.token.as_deref().or(self.readonly_token.as_deref())
+    /// Where the WebSocket token comes from.
+    /// Prefers an explicit full-control token, then readonly, then the token file.
+    pub fn token_source(&self) -> TokenSource {
+        if let Some(t) = self.token.as_ref().or(self.readonly_token.as_ref()) {
+            TokenSource::Fixed(t.clone())
+        } else if let Some(p) = &self.token_file {
+            TokenSource::File(p.clone())
+        } else {
+            TokenSource::None
+        }
+    }
+}
+
+#[derive(Clone)]
+pub enum TokenSource {
+    None,
+    Fixed(String),
+    File(PathBuf),
+}
+
+impl TokenSource {
+    pub fn load(&self) -> Result<Option<String>, String> {
+        match self {
+            TokenSource::None => Ok(None),
+            TokenSource::Fixed(t) => Ok(Some(t.clone())),
+            TokenSource::File(p) => {
+                let raw = std::fs::read_to_string(p).map_err(|e| {
+                    format!("Cannot read token file {} (is QuickDesk running?): {e}", p.display())
+                })?;
+                let token = raw.trim();
+                if token.is_empty() {
+                    return Err(format!("Token file {} is empty", p.display()));
+                }
+                Ok(Some(token.to_string()))
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn token_file_is_reread_and_must_not_be_empty() {
+        let path = std::env::temp_dir().join(format!("qd-token-{}", uuid::Uuid::new_v4()));
+        let source = TokenSource::File(path.clone());
+        assert!(source.load().is_err());
+        std::fs::write(&path, "first\n").unwrap();
+        assert_eq!(source.load().unwrap().as_deref(), Some("first"));
+        std::fs::write(&path, "second").unwrap();
+        assert_eq!(source.load().unwrap().as_deref(), Some("second"));
+        std::fs::write(&path, " \n").unwrap();
+        assert!(source.load().is_err());
+        std::fs::remove_file(&path).unwrap();
     }
 }

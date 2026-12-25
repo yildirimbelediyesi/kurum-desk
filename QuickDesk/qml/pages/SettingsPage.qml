@@ -78,13 +78,13 @@ Item {
     function applyTheme(themeIndex) {
         if (themeIndex === 0) {
             // Light
-            Theme.currentTheme = Theme.ThemeType.FluentLight
+            Theme.currentTheme = Theme.ThemeType.KurumAcik
         } else if (themeIndex === 1) {
             // Dark
-            Theme.currentTheme = Theme.ThemeType.FluentDark
+            Theme.currentTheme = Theme.ThemeType.KurumKoyu
         } else {
             // Auto - detect system theme (默认使用Dark)
-            Theme.currentTheme = Theme.ThemeType.FluentDark
+            Theme.currentTheme = Theme.ThemeType.KurumKoyu
         }
     }
     

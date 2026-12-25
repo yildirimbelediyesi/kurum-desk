@@ -181,6 +181,11 @@ func (s *DeviceService) Heartbeat(ctx context.Context, deviceID, os, osVersion, 
 	return s.repo.UpdateHeartbeatIfStale(ctx, deviceID, os, osVersion, appVersion, time.Now().UTC().Add(-heartbeatDBUpdateInterval))
 }
 
+// SetHostName stores the computer name the desktop app reports.
+func (s *DeviceService) SetHostName(ctx context.Context, deviceID, name string) error {
+	return s.repo.SetHostName(ctx, deviceID, name)
+}
+
 // SetAccessCode writes the plaintext access_code into DB. Called from
 // PUT /v1/devices/:id/access-code (host-reported, Qt-uploaded).
 func (s *DeviceService) SetAccessCode(ctx context.Context, deviceID, code string) error {

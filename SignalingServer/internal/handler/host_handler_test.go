@@ -5,6 +5,7 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha1"
+	"database/sql"
 	"database/sql/driver"
 	"encoding/base64"
 	"encoding/json"
@@ -24,6 +25,7 @@ import (
 	"github.com/alicebob/miniredis/v2"
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
@@ -191,7 +193,12 @@ func TestSessionStoreOutageDoesNotRejectCredentials(t *testing.T) {
 		t.Fatal(err)
 	}
 	router := gin.New()
-	auth := &AuthHandler{tokens: tokens}
+	// Refresh also looks the account up; a dry-run handle yields a local one.
+	db, err := gorm.Open(postgres.New(postgres.Config{Conn: &sql.DB{}}), &gorm.Config{DisableAutomaticPing: true, DryRun: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	auth := &AuthHandler{tokens: tokens, users: service.NewUserService(db, service.UserServiceDeps{})}
 	router.POST("/devices", middleware.NewUserAuth(tokens).Required(), func(c *gin.Context) { c.Status(200) })
 	router.POST("/refresh", auth.RefreshToken)
 	check := func(path string, status int) {

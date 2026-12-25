@@ -1,0 +1,40 @@
+<!-- kur.sh bu dosyadan kullanicilar.xml üretir; özetler sunucuda oluşturulur, depoya girmez. -->
+<clickhouse>
+    <profiles>
+        <yazici>
+            <async_insert>0</async_insert>
+            <deduplicate_blocks_in_dependent_materialized_views>1</deduplicate_blocks_in_dependent_materialized_views>
+        </yazici>
+        <okuyucu>
+            <readonly>1</readonly>
+            <max_memory_usage>2147483648</max_memory_usage>
+            <max_execution_time>30</max_execution_time>
+            <max_threads>4</max_threads>
+        </okuyucu>
+    </profiles>
+    <users>
+        <!-- Yönetici: yalnızca kapsayıcının içinden, şifresiz -->
+        <default>
+            <password></password>
+            <networks replace="replace"><ip>127.0.0.1</ip><ip>::1</ip></networks>
+            <profile>default</profile>
+            <quota>default</quota>
+        </default>
+        <!-- Toplama servisi: yalnızca ekler, okuyamaz -->
+        <yazici>
+            <password_sha256_hex>@YAZICI@</password_sha256_hex>
+            <networks><ip>@IC_AG@</ip><ip>127.0.0.1</ip></networks>
+            <profile>yazici</profile>
+            <quota>default</quota>
+            <grants><query>GRANT INSERT ON izleme.*</query></grants>
+        </yazici>
+        <!-- Yönetim paneli: yalnızca okur -->
+        <okuyucu>
+            <password_sha256_hex>@OKUYUCU@</password_sha256_hex>
+            <networks><ip>@IC_AG@</ip><ip>127.0.0.1</ip></networks>
+            <profile>okuyucu</profile>
+            <quota>default</quota>
+            <grants><query>GRANT SELECT ON izleme.*</query></grants>
+        </okuyucu>
+    </users>
+</clickhouse>

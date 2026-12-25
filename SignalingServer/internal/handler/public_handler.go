@@ -29,6 +29,9 @@ type PublicHandler struct {
 	preset   *service.PresetService
 	settings *service.SettingsService
 	sms      *service.SmsService
+	oidc     *service.OIDCService
+
+	allowRegistration bool
 
 	startedAt time.Time
 	version   string
@@ -41,6 +44,8 @@ func NewPublicHandler(
 	settings *service.SettingsService,
 	sms *service.SmsService,
 	version string,
+	oidc *service.OIDCService,
+	allowRegistration bool,
 ) *PublicHandler {
 	if version == "" {
 		if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
@@ -57,6 +62,9 @@ func NewPublicHandler(
 		sms:       sms,
 		startedAt: time.Now().UTC(),
 		version:   version,
+		oidc:      oidc,
+
+		allowRegistration: allowRegistration,
 	}
 }
 
@@ -158,10 +166,15 @@ func (h *PublicHandler) PublicSettings(c *gin.Context) {
 // Features implements GET /v1/features. Per §2.2 the payload is a flat
 // set of booleans the Qt / Web frontends use to decide which UI to show.
 func (h *PublicHandler) Features(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{
+	features := gin.H{
 		"sms_enabled":      h.sms.IsEnabled(),
-		"register_enabled": true,
-	})
+		"register_enabled": h.allowRegistration,
+		"sso_enabled":      h.oidc.Enabled(),
+	}
+	if h.oidc.Enabled() {
+		features["sso"] = h.oidc.PublicConfig()
+	}
+	c.JSON(http.StatusOK, features)
 }
 
 // -----------------------------------------------------------------------

@@ -14,7 +14,8 @@
           <strong>{{ me.username }}</strong>
           <span class="dim">{{ t('adminAccounts.myAccount') }} · {{ roleLabel(me) }}</span>
         </div>
-        <div class="security">
+        <div v-if="me.sso" class="security dim">{{ t('adminAccounts.ssoManaged') }}</div>
+        <div v-else class="security">
           <el-icon :class="me.totp_enabled ? 'positive' : 'dim'"><Lock /></el-icon>
           <span>{{ t('adminUser.totp') }} · {{ factorLabel(me) }}</span>
           <el-button :type="me.totp_enabled ? 'default' : 'primary'" plain :disabled="busy" @click="openFactor">
@@ -39,6 +40,7 @@
           <template #default="{ row }">
             <strong>{{ row.username }}</strong>
             <el-tag v-if="row.id === me?.id" size="small" class="self">{{ t('adminAccounts.me') }}</el-tag>
+            <el-tag v-if="row.sso" size="small" type="info" class="self">Keycloak</el-tag>
             <div class="dim">{{ row.email || '—' }}</div>
           </template>
         </el-table-column>
@@ -55,7 +57,7 @@
         </el-table-column>
         <el-table-column :label="t('adminAccounts.factor')" min-width="104">
           <template #default="{ row }">
-            <span :class="row.totp_enabled ? 'positive' : 'dim'">{{ factorLabel(row) }}</span>
+            <span :class="row.totp_enabled ? 'positive' : 'dim'">{{ row.sso ? 'Keycloak' : factorLabel(row) }}</span>
           </template>
         </el-table-column>
         <el-table-column :label="t('adminUser.lastLogin')" min-width="162">
@@ -105,9 +107,9 @@
       destroy-on-close :close-on-click-modal="false" @closed="form.password = ''">
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent="save">
         <el-form-item :label="t('adminUser.username')" prop="username">
-          <el-input v-model.trim="form.username" maxlength="50" autocomplete="off" />
+          <el-input v-model.trim="form.username" maxlength="50" autocomplete="off" :disabled="editing?.sso" />
         </el-form-item>
-        <el-form-item :label="t('adminUser.password')" prop="password">
+        <el-form-item v-if="!editing?.sso" :label="t('adminUser.password')" prop="password">
           <el-input v-model="form.password" type="password" autocomplete="new-password" show-password
             :placeholder="editing ? t('adminUser.passwordHint') : t('adminUser.passPlaceholder')" />
         </el-form-item>
@@ -115,7 +117,8 @@
           <el-input v-model.trim="form.email" autocomplete="off" :placeholder="t('adminUser.emailPlaceholder')" />
         </el-form-item>
         <el-form-item :label="t('adminUser.role')" prop="role">
-          <el-select v-model="form.role" :disabled="protectedRow">
+          <el-select v-model="form.role" :disabled="protectedRow || editing?.sso">
+            <el-option :label="t('adminUser.roleTechnician')" value="technician" />
             <el-option :label="t('adminUser.roleAdmin')" value="admin" />
             <el-option :label="t('adminUser.roleSuperAdmin')" value="super_admin" />
           </el-select>
@@ -123,6 +126,7 @@
         <el-form-item :label="t('common.status')" v-if="editing">
           <el-switch v-model="form.status" :disabled="protectedRow" :active-text="t('common.enabled')" :inactive-text="t('common.disabled')" />
         </el-form-item>
+        <p v-if="editing?.sso" class="dim">{{ t('adminAccounts.ssoManaged') }}</p>
         <p v-if="protectedRow" class="dim">{{ t('adminAccounts.protected') }}</p>
         <p v-if="resetsAccess" class="account-note">{{ t('adminAccounts.resetsAccess') }}</p>
       </el-form>
@@ -145,6 +149,7 @@ import { Loading, Lock, Plus, Refresh, Search, User } from '@element-plus/icons-
 import QRCode from 'qrcode'
 import { getAdminUsers, createAdminUser, updateAdminUser, deleteAdminUser, setup2FA, verify2FA, disable2FA } from '../api/admin.js'
 import { getAdminInfo, getToken, removeToken, setAdminInfo } from '../api/auth.js'
+import { roleKey } from '../utils/access.js'
 
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -156,7 +161,7 @@ const search = ref('')
 const currentID = ref(null)
 const me = computed(() => adminUsers.value.find(row => row.id === currentID.value && row.status))
 const canWrite = computed(() => me.value?.role === 'super_admin')
-const enabledSupers = computed(() => adminUsers.value.filter(row => row.role === 'super_admin' && row.status))
+const localSupers = computed(() => adminUsers.value.filter(row => row.role === 'super_admin' && row.status && !row.sso))
 const filtered = computed(() => {
   const q = search.value.trim().toLowerCase()
   return adminUsers.value.filter(row => !q || [row.username, row.email].some(s => s?.toLowerCase().includes(q)))
@@ -199,10 +204,10 @@ function signedIn() {
   return active && !!getToken() && getAdminInfo()?.id === (currentID.value ?? originalID)
 }
 function isLast(row) {
-  return enabledSupers.value.length === 1 && enabledSupers.value[0].id === row.id
+  return localSupers.value.length === 1 && localSupers.value[0].id === row.id
 }
 function roleLabel(row) {
-  return t(row.role === 'super_admin' ? 'adminUser.roleSuperAdmin' : 'adminUser.roleAdmin')
+  return t(roleKey(row.role))
 }
 function factorLabel(row) {
   return t(row.totp_enabled ? 'adminUser.totpEnabled' : 'adminUser.totpDisabled')
@@ -216,7 +221,7 @@ function message(error) {
   const labels = {
     LAST_SUPER_ADMIN:'protected', FORBIDDEN:'readOnly', CONFLICT:'duplicate',
     TOTP_ALREADY_ENABLED:'factorChanged', TOTP_STATE_CHANGED:'factorChanged',
-    TOTP_INVALID:'wrongCode', ACCOUNT_DISABLED:'disabled',
+    TOTP_INVALID:'wrongCode', SSO_MANAGED:'ssoManaged', ACCOUNT_DISABLED:'disabled',
   }
   return t('adminAccounts.' + (labels[error?.code] || 'operationFailed'))
 }

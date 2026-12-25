@@ -4,6 +4,7 @@
  * Device ID/access code input, connection status display, server URL config.
  */
 
+import { VARSAYILAN_SUNUCU } from '../marka.js';
 import { t } from '../i18n.js';
 
 export class ConnectionUI extends EventTarget {
@@ -45,7 +46,7 @@ export class ConnectionUI extends EventTarget {
 
     /** @private */
     _onConnect() {
-        const serverUrl = this._elements.serverUrl?.value?.trim() || 'wss://qdsignaling.quickcoder.cc';
+        const serverUrl = this._elements.serverUrl?.value?.trim() || VARSAYILAN_SUNUCU;
         const deviceId = this._elements.deviceId?.value?.trim();
         const accessCode = this._elements.accessCode?.value?.trim();
 
