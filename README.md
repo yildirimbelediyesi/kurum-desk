@@ -35,7 +35,7 @@ per-organisation branding and optional Windows health monitoring.*
    Çıktı: `publish\OrnekDesk-win-x64-setup.exe`
 
 Marka şu an Windows uygulamasını, yönetim panelini ve kurulum programını kapsar. macOS, Android ve tarayıcı istemcisi QuickDesk adıyla
-derlenir. `.github/workflows-kapali` içindeki otomatik derlemeler bilerek kapalıdır.
+derlenir. `.github/workflows-kapali` içindeki otomatik derlemeler bilerek kapalıdır..
 
 ## Güvenlik ve kullanım
 
